@@ -1,7 +1,8 @@
 import React, { useState, useRef } from "react";
 import { motion } from "framer-motion";
-import { X, Upload, Loader2, Save } from "lucide-react";
+import { X, Upload, Loader2, Save, CheckCircle2, AlertCircle } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -24,6 +25,7 @@ export default function ItemEditDialog({ item, onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef(null);
+  const { toast } = useToast();
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
 
@@ -34,6 +36,9 @@ export default function ItemEditDialog({ item, onClose, onSaved }) {
     try {
       const { file_url } = await base44.integrations.Core.UploadFile({ file });
       set("image", file_url);
+      toast({ title: "Image uploaded", description: "Picture saved to your library." });
+    } catch (err) {
+      toast({ title: "Upload failed", description: err.message, variant: "destructive" });
     } finally {
       setUploading(false);
     }
@@ -45,11 +50,14 @@ export default function ItemEditDialog({ item, onClose, onSaved }) {
     try {
       if (isNew) {
         await base44.entities.ChallengeItem.create(form);
+        toast({ title: "Item created ✅", description: `${form.name} has been saved.` });
       } else {
         await base44.entities.ChallengeItem.update(item.id, form);
+        toast({ title: "Changes saved ✅", description: `${form.name} has been updated.` });
       }
       onSaved();
-    } finally {
+    } catch (err) {
+      toast({ title: "Save failed", description: err.message, variant: "destructive" });
       setSaving(false);
     }
   };
@@ -59,7 +67,7 @@ export default function ItemEditDialog({ item, onClose, onSaved }) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      onClick={onClose}
+      onClick={() => !saving && onClose()}
       className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
     >
       <motion.div
@@ -74,7 +82,7 @@ export default function ItemEditDialog({ item, onClose, onSaved }) {
           <h3 className="text-lg font-black text-slate-800">
             {isNew ? "Add Item" : "Edit Item"}
           </h3>
-          <button onClick={onClose} className="rounded-full bg-slate-100 p-1.5">
+          <button onClick={onClose} disabled={saving} className="rounded-full bg-slate-100 p-1.5 disabled:opacity-50">
             <X className="h-4 w-4 text-slate-500" />
           </button>
         </div>

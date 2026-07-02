@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Pencil, Trash2, Loader2, ImageOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 import ItemEditDialog from "@/components/admin/ItemEditDialog";
 
 const peso = (n) => "₱" + n.toLocaleString();
@@ -10,6 +11,7 @@ export default function ItemManager() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
+  const { toast } = useToast();
 
   const load = () => {
     base44.entities.ChallengeItem.list('sort_order', 100)
@@ -19,10 +21,15 @@ export default function ItemManager() {
 
   useEffect(() => { load(); }, []);
 
-  const handleDelete = async (id) => {
-    if (!confirm("Delete this item?")) return;
-    await base44.entities.ChallengeItem.delete(id);
-    load();
+  const handleDelete = async (item) => {
+    if (!confirm(`Delete "${item.name}"? This cannot be undone.`)) return;
+    try {
+      await base44.entities.ChallengeItem.delete(item.id);
+      toast({ title: "Item deleted 🗑️", description: `${item.name} was removed.` });
+      load();
+    } catch (err) {
+      toast({ title: "Delete failed", description: err.message, variant: "destructive" });
+    }
   };
 
   if (loading) {
@@ -77,7 +84,7 @@ export default function ItemManager() {
                 <Pencil className="h-3.5 w-3.5" />
               </button>
               <button
-                onClick={() => handleDelete(item.id)}
+                onClick={() => handleDelete(item)}
                 className="rounded-lg bg-red-50 p-1.5 text-red-500 hover:bg-red-100"
               >
                 <Trash2 className="h-3.5 w-3.5" />
