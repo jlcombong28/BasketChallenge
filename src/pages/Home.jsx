@@ -1,14 +1,50 @@
 import React, { useState } from "react";
 import QRModal from "@/components/QRModal";
 import Onboarding from "@/components/Onboarding";
-import BudgetChallenge from "@/components/BudgetChallenge";
+import ShoppingPage from "@/components/ShoppingPage";
+import CheckoutPage from "@/components/CheckoutPage";
+import CheckoutResult from "@/components/CheckoutResult";
 
 export default function Home() {
+  const [step, setStep] = useState("onboarding");
   const [name, setName] = useState("");
-  const [started, setStarted] = useState(false);
+  const [selectedItems, setSelectedItems] = useState([]);
 
-  if (started) {
-    return <BudgetChallenge name={name} onExit={() => setStarted(false)} />;
+  if (step === "shopping") {
+    return (
+      <ShoppingPage
+        name={name}
+        onExit={() => setStep("onboarding")}
+        onCheckout={(items) => {
+          setSelectedItems(items);
+          setStep("checkout");
+        }}
+      />
+    );
+  }
+
+  if (step === "checkout") {
+    return (
+      <CheckoutPage
+        name={name}
+        items={selectedItems}
+        onBack={() => setStep("shopping")}
+        onPlaceOrder={() => setStep("result")}
+      />
+    );
+  }
+
+  if (step === "result") {
+    return (
+      <CheckoutResult
+        name={name}
+        items={selectedItems}
+        onContinue={() => {
+          setSelectedItems([]);
+          setStep("shopping");
+        }}
+      />
+    );
   }
 
   return (
@@ -17,7 +53,7 @@ export default function Home() {
       <Onboarding
         name={name}
         setName={setName}
-        onStart={() => name.trim() && setStarted(true)}
+        onStart={() => name.trim() && setStep("shopping")}
       />
     </div>
   );

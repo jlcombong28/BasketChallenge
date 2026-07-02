@@ -1,143 +1,116 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Check, ImageOff } from "lucide-react";
+import { Plus, Check, ImageOff, Star, ShoppingCart } from "lucide-react";
 
 const CATEGORY_STYLES = {
-  "Urgent Need": { badge: "bg-red-100 text-red-600", dot: "bg-red-500" },
-  Want: { badge: "bg-amber-100 text-amber-600", dot: "bg-amber-500" },
-  "Home Upgrade": { badge: "bg-violet-100 text-violet-600", dot: "bg-violet-500" },
+  "Urgent Need": { badge: "bg-red-500 text-white", label: "Urgent" },
+  Want: { badge: "bg-amber-500 text-white", label: "Want" },
+  "Home Upgrade": { badge: "bg-violet-500 text-white", label: "Home" },
 };
 
 const peso = (n) => "₱" + n.toLocaleString();
 
+function fakeStats(name) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = ((hash << 5) - hash) + name.charCodeAt(i);
+  const h = Math.abs(hash);
+  return { rating: (4 + (h % 10) / 10).toFixed(1), sold: (h % 800) + 20 };
+}
+
 export default function ItemCard({ item, index = 0, selected, onToggle }) {
   const [imgError, setImgError] = useState(false);
-  const style = CATEGORY_STYLES[item.category] || {
-    badge: "bg-slate-100 text-slate-600",
-    dot: "bg-slate-400",
-  };
+  const style = CATEGORY_STYLES[item.category] || { badge: "bg-slate-400 text-white", label: "Item" };
+  const stats = fakeStats(item.name);
 
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, scale: 0.9, y: 20 }}
-      animate={{
-        opacity: 1,
-        scale: 1,
-        y: [0, -6, 0],
-      }}
-      transition={{
-        opacity: { duration: 0.3 },
-        scale: { duration: 0.3 },
-        y: { repeat: Infinity, duration: 3, ease: "easeInOut", delay: index * 0.12 },
-      }}
+      initial={{ opacity: 0, scale: 0.95, y: 15 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      transition={{ duration: 0.25, delay: index * 0.04 }}
       whileTap={{ scale: 0.97 }}
-      whileHover={{ y: -10, scale: 1.03 }}
       onClick={onToggle}
-      className={`relative flex cursor-pointer flex-col overflow-hidden rounded-2xl bg-white shadow-md transition ${
-        selected ? "ring-2 ring-orange-500 shadow-orange-200" : "ring-1 ring-slate-100"
+      className={`relative flex cursor-pointer flex-col overflow-hidden bg-white transition ${
+        selected ? "ring-2 ring-orange-500" : "ring-1 ring-slate-200"
       }`}
     >
       {/* Image */}
-      <div className="relative aspect-square overflow-hidden bg-slate-100">
+      <div className="relative aspect-square overflow-hidden bg-slate-50">
         {!imgError ? (
-          <motion.img
+          <img
             src={item.image}
             alt={item.name}
             onError={() => setImgError(true)}
             className="h-full w-full object-cover"
-            initial={{ scale: 1.15 }}
-            animate={{ scale: selected ? 1.05 : 1.1 }}
-            transition={{ duration: 0.4 }}
           />
         ) : (
           <div className="flex h-full w-full flex-col items-center justify-center text-slate-300">
-            <ImageOff className="h-8 w-8" />
+            <ImageOff className="h-7 w-7" />
             <span className="mt-1 text-3xl">{item.emoji}</span>
           </div>
         )}
 
-        {/* gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent" />
-
         {/* category badge */}
-        <span
-          className={`absolute left-2 top-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ${style.badge}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
-          {item.category}
+        <span className={`absolute left-0 top-0 rounded-br-lg px-2 py-0.5 text-[9px] font-bold ${style.badge}`}>
+          {style.label}
         </span>
 
         {/* selected check */}
         <AnimatePresence>
           {selected && (
             <motion.div
-              initial={{ scale: 0, rotate: -30 }}
-              animate={{ scale: 1, rotate: 0 }}
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-orange-500 text-white shadow-lg"
+              className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-white shadow"
             >
-              <Check className="h-4 w-4" strokeWidth={3} />
+              <Check className="h-3.5 w-3.5" strokeWidth={3} />
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* emoji float */}
-        <motion.span
-          animate={{ y: [0, -4, 0] }}
-          transition={{ repeat: Infinity, duration: 2 }}
-          className="absolute bottom-2 right-2 text-2xl drop-shadow-lg"
-        >
-          {item.emoji}
-        </motion.span>
       </div>
 
       {/* Info */}
-      <div className="flex flex-1 flex-col p-2.5">
-        <h3 className="text-xs font-bold leading-tight text-slate-800">
+      <div className="flex flex-1 flex-col p-2">
+        <h3 className="line-clamp-2 text-xs font-medium leading-tight text-slate-700 min-h-[2rem]">
           {item.name}
         </h3>
         {item.sub && (
-          <p className="text-[10px] font-medium text-slate-400">{item.sub}</p>
+          <p className="mt-0.5 text-[10px] text-slate-400">{item.sub}</p>
         )}
-        <div className="mt-1 flex items-end justify-between">
-          <p className="text-base font-black text-orange-600">{peso(item.price)}</p>
+
+        {/* rating */}
+        <div className="mt-1 flex items-center gap-1 text-[10px] text-slate-400">
+          <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+          <span className="font-medium text-amber-500">{stats.rating}</span>
+          <span>·</span>
+          <span>{stats.sold} sold</span>
+        </div>
+
+        {/* price + add button */}
+        <div className="mt-1 flex items-center justify-between">
+          <p className="text-base font-bold text-orange-500">{peso(item.price)}</p>
+          <motion.div
+            whileTap={{ scale: 0.85 }}
+            className={`flex h-7 w-7 items-center justify-center rounded-full ${
+              selected ? "bg-orange-500 text-white" : "bg-orange-50 text-orange-500"
+            }`}
+          >
+            <AnimatePresence mode="wait">
+              {selected ? (
+                <motion.span key="check" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                  <Check className="h-4 w-4" strokeWidth={3} />
+                </motion.span>
+              ) : (
+                <motion.span key="plus" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                  <Plus className="h-4 w-4" strokeWidth={3} />
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.div>
         </div>
       </div>
-
-      {/* Add/Remove button */}
-      <motion.div
-        className={`flex items-center justify-center gap-1 py-2 text-xs font-bold transition ${
-          selected
-            ? "bg-orange-500 text-white"
-            : "bg-orange-50 text-orange-600"
-        }`}
-      >
-        <AnimatePresence mode="wait">
-          {selected ? (
-            <motion.span
-              key="remove"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="flex items-center gap-1"
-            >
-              <Check className="h-3.5 w-3.5" strokeWidth={3} /> In Bag
-            </motion.span>
-          ) : (
-            <motion.span
-              key="add"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="flex items-center gap-1"
-            >
-              <Plus className="h-3.5 w-3.5" strokeWidth={3} /> Add to Bag
-            </motion.span>
-          )}
-        </AnimatePresence>
-      </motion.div>
     </motion.div>
   );
 }
