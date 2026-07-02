@@ -1,11 +1,20 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, ImageOff, Star } from "lucide-react";
+import { Plus, Minus, ImageOff, Star, Tag } from "lucide-react";
+import { calcItemDiscount, promoLabel } from "@/lib/promoUtils";
 
 const CATEGORY_STYLES = {
   "Urgent Need": { badge: "bg-red-500 text-white", label: "Urgent" },
   Want: { badge: "bg-amber-500 text-white", label: "Want" },
   "Home Upgrade": { badge: "bg-violet-500 text-white", label: "Home" },
+};
+
+const PROMO_BADGE_BG = {
+  orange: "bg-orange-500",
+  red: "bg-red-500",
+  purple: "bg-violet-500",
+  green: "bg-emerald-500",
+  blue: "bg-blue-500",
 };
 
 const peso = (n) => "₱" + n.toLocaleString();
@@ -17,11 +26,16 @@ function fakeStats(name) {
   return { rating: (4 + (h % 10) / 10).toFixed(1), sold: (h % 800) + 20 };
 }
 
-export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement }) {
+export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement, itemPromo }) {
   const [imgError, setImgError] = useState(false);
   const style = CATEGORY_STYLES[item.category] || { badge: "bg-slate-400 text-white", label: "Item" };
   const stats = fakeStats(item.name);
   const selected = qty > 0;
+
+  // Per-unit discount for display (qty=1)
+  const unitDiscount = itemPromo ? calcItemDiscount(item.price, 1, itemPromo) : 0;
+  const showDiscountedPrice = unitDiscount > 0;
+  const discountedPrice = item.price - unitDiscount;
 
   return (
     <motion.div
@@ -55,6 +69,19 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
         <span className={`absolute left-0 top-0 rounded-br-lg px-2 py-0.5 text-[9px] font-bold ${style.badge}`}>
           {style.label}
         </span>
+
+        {/* promo discount badge */}
+        {itemPromo && (
+          <motion.div
+            initial={{ scale: 0, x: 10 }}
+            animate={{ scale: 1, x: 0 }}
+            transition={{ type: "spring", stiffness: 300, damping: 15 }}
+            className={`absolute left-0 top-7 flex items-center gap-0.5 rounded-br-lg rounded-tr-lg px-2 py-0.5 text-[9px] font-black text-white ${PROMO_BADGE_BG[itemPromo.color] || "bg-orange-500"} shadow`}
+          >
+            <Tag className="h-2.5 w-2.5" />
+            {promoLabel(itemPromo)}
+          </motion.div>
+        )}
 
         {/* qty badge */}
         <AnimatePresence>
@@ -91,7 +118,12 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
 
         {/* price + qty controls */}
         <div className="mt-1 flex items-center justify-between">
-          <p className="text-base font-bold text-orange-500">{peso(item.price)}</p>
+          <div className="flex flex-col">
+            {showDiscountedPrice && (
+              <span className="text-[10px] font-medium text-slate-400 line-through">{peso(item.price)}</span>
+            )}
+            <p className="text-base font-bold text-orange-500">{peso(showDiscountedPrice ? discountedPrice : item.price)}</p>
+          </div>
           <div className="flex items-center gap-1">
             <AnimatePresence>
               {selected && (

@@ -4,7 +4,7 @@ import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket, AlertTriangle, X
 import ItemCard from "@/components/ItemCard";
 import PromoBanner from "@/components/PromoBanner";
 import { base44 } from "@/api/base44Client";
-import { calcDiscount, promoLabel } from "@/lib/promoUtils";
+import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
 
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
@@ -42,6 +42,15 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
     return list;
   }, [items, search, sort]);
 
+  // Split promotions: cart-wide (collectible) vs per-item (auto-applied)
+  const cartPromos = useMemo(() => promos.filter(p => !p.item_id), [promos]);
+  const itemPromos = useMemo(() => promos.filter(p => p.item_id), [promos]);
+  const itemPromoMap = useMemo(() => {
+    const m = {};
+    itemPromos.forEach(p => { m[p.item_id] = p; });
+    return m;
+  }, [itemPromos]);
+
   // Expand quantities into a flat list of items (with repeats for qty)
   const selectedItems = useMemo(() => {
     const out = [];
@@ -58,8 +67,10 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
   );
 
   const subtotal = selectedItems.reduce((s, i) => s + i.price, 0);
-  const discount = calcDiscount(subtotal, collectedPromo, selectedItems);
-  const total = subtotal - discount;
+  const itemDiscount = calcAllItemDiscounts(selectedItems, itemPromoMap);
+  const cartDiscount = collectedPromo ? calcDiscount(subtotal, collectedPromo, selectedItems) : 0;
+  const totalDiscount = itemDiscount + cartDiscount;
+  const total = subtotal - totalDiscount;
   const remaining = FUND - total;
   const overBudget = total > FUND;
   const progress = Math.min((total / FUND) * 100, 100);
@@ -140,6 +151,7 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
         promotions={promos}
         collectedPromo={collectedPromo}
         onCollect={setCollectedPromo}
+        items={items}
       />
 
       {/* Sort tabs */}
@@ -165,6 +177,7 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
             qty={quantities[item.id] || 0}
             onIncrement={() => increment(item.id)}
             onDecrement={() => decrement(item.id)}
+            itemPromo={itemPromoMap[item.id]}
           />
         ))}
       </main>
@@ -220,12 +233,12 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
 
       {/* Bottom checkout bar */}
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-        {collectedPromo && discount > 0 && (
+        {totalDiscount > 0 && (
           <div className="mb-1.5 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-1.5 text-xs">
             <span className="flex items-center gap-1 font-bold text-emerald-600">
-              <Ticket className="h-3 w-3" /> {promoLabel(collectedPromo)} applied
+              <Ticket className="h-3 w-3" /> {itemDiscount > 0 && cartDiscount > 0 ? "Item + cart promos" : itemDiscount > 0 ? "Item promos" : promoLabel(collectedPromo)} applied
             </span>
-            <span className="font-bold text-emerald-600">−{peso(discount)}</span>
+            <span className="font-bold text-emerald-600">−{peso(totalDiscount)}</span>
           </div>
         )}
         <div className="flex items-center justify-between">
@@ -237,7 +250,7 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
           </div>
           <motion.button
             whileTap={{ scale: 0.96 }}
-            onClick={() => selectedItems.length > 0 && !overBudget && onCheckout(selectedItems, collectedPromo)}
+            onClick={() => selectedItems.length > 0 && !overBudget && onCheckout(selectedItems, collectedPromo, itemPromos)}
             disabled={selectedItems.length === 0 || overBudget}
             className="rounded-md bg-orange-500 px-8 py-3 text-sm font-bold text-white shadow disabled:opacity-40"
           >

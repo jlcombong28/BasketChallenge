@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { X, Loader2, Save } from "lucide-react";
 import { base44 } from "@/api/base44Client";
@@ -28,11 +28,17 @@ export default function PromotionEditDialog({ promo, onClose, onSaved }) {
     value: promo.value || 0,
     badge_text: promo.badge_text || "",
     color: promo.color || "orange",
+    item_id: promo.item_id || "",
     active: promo.active ?? true,
     sort_order: promo.sort_order ?? 0,
   });
+  const [items, setItems] = useState([]);
   const [saving, setSaving] = useState(false);
   const { toast } = useToast();
+
+  useEffect(() => {
+    base44.entities.ChallengeItem.list('sort_order', 200).then(setItems).catch(() => {});
+  }, []);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -58,6 +64,7 @@ export default function PromotionEditDialog({ promo, onClose, onSaved }) {
 
   const previewPromo = { ...form, badge_text: form.badge_text || promoLabel({ ...form }) };
   const showValue = form.type !== "buy1take1";
+  const targetItem = items.find(i => i.id === form.item_id);
 
   return (
     <motion.div
@@ -87,9 +94,10 @@ export default function PromotionEditDialog({ promo, onClose, onSaved }) {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/20">
             🎟️
           </div>
-          <div>
+          <div className="min-w-0">
             <p className="text-lg font-black leading-none">{previewPromo.badge_text || promoLabel(previewPromo)}</p>
-            <p className="text-xs text-white/80">{form.title || "Promotion title"}</p>
+            <p className="truncate text-xs text-white/80">{form.title || "Promotion title"}</p>
+            <p className="text-[10px] text-white/60">{form.item_id ? `On: ${targetItem?.name || "item"}` : "Whole cart"}</p>
           </div>
         </div>
 
@@ -102,8 +110,26 @@ export default function PromotionEditDialog({ promo, onClose, onSaved }) {
           <div>
             <Label className="text-xs font-bold">Description</Label>
             <Input value={form.description} onChange={e => set("description", e.target.value)}
-              className="mt-1" placeholder="e.g. Half price on everything!" />
+              className="mt-1" placeholder="e.g. Half price on this item!" />
           </div>
+
+          {/* Applies To — per item or whole cart */}
+          <div>
+            <Label className="text-xs font-bold">Applies To</Label>
+            <Select value={form.item_id || "__cart__"} onValueChange={v => set("item_id", v === "__cart__" ? "" : v)}>
+              <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__cart__">🛒 Whole Cart (all items)</SelectItem>
+                {items.map(it => (
+                  <SelectItem key={it.id} value={it.id}>📦 {it.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="mt-0.5 text-[10px] text-slate-400">
+              {form.item_id ? "Discount auto-applies when this item is in cart" : "Shopper collects voucher to apply on total"}
+            </p>
+          </div>
+
           <div>
             <Label className="text-xs font-bold">Discount Type</Label>
             <Select value={form.type} onValueChange={v => set("type", v)}>

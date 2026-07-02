@@ -1,20 +1,28 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, ShoppingBag, Loader2, Wallet, Sparkles, Ticket } from "lucide-react";
+import { CheckCircle2, ShoppingBag, Loader2, Wallet, Sparkles, Ticket, Package } from "lucide-react";
 import confetti from "canvas-confetti";
 import { base44 } from "@/api/base44Client";
-import { calcDiscount, promoLabel } from "@/lib/promoUtils";
+import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
 
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function CheckoutResult({ name, items, promotion, onContinue }) {
+export default function CheckoutResult({ name, items, promotion, itemPromos, onContinue }) {
   const [comment, setComment] = useState("");
   const [loadingComment, setLoadingComment] = useState(true);
 
+  const itemPromoMap = useMemo(() => {
+    const m = {};
+    (itemPromos || []).forEach(p => { if (p.item_id) m[p.item_id] = p; });
+    return m;
+  }, [itemPromos]);
+
   const subtotal = items.reduce((s, i) => s + i.price, 0);
-  const discount = calcDiscount(subtotal, promotion, items);
-  const total = subtotal - discount;
+  const itemDiscount = calcAllItemDiscounts(items, itemPromoMap);
+  const cartDiscount = promotion ? calcDiscount(subtotal, promotion, items) : 0;
+  const totalDiscount = itemDiscount + cartDiscount;
+  const total = subtotal - totalDiscount;
   const remaining = FUND - total;
   const usedPct = Math.round((total / FUND) * 100);
 
@@ -31,9 +39,9 @@ export default function CheckoutResult({ name, items, promotion, onContinue }) {
     const generate = async () => {
       try {
         const itemsList = items.map(i => `- ${i.name} (${i.category}, ₱${i.price.toLocaleString()})`).join("\n");
-        const promoNote = promotion ? ` They also smartly used a "${promoLabel(promotion)}" voucher and saved ₱${discount.toLocaleString()}!` : "";
+        const promoNote = totalDiscount > 0 ? ` They also smartly used promotions and saved ₱${totalDiscount.toLocaleString()}!` : "";
         const res = await base44.integrations.Core.InvokeLLM({
-          prompt: `You are a warm, casual, respectful, and enthusiastic shopping buddy. The user "${name}" just completed a budget shopping challenge, spending ₱${total.toLocaleString()} out of a ₱5,000 fund (used ${usedPct}% of budget) on these ${items.length} items:\n${itemsList}\n${promoNote}\n\nWrite a short, personal comment (2-3 sentences) about their shopping choices. Be warm, casual, respectful, and enthusiastic. Mention specific items they chose and what it says about their priorities or smart thinking. If they used a voucher, praise their savvy saving. End with "- boss" as your signature on a new line.`,
+          prompt: `You are a warm, casual, respectful, and enthusiastic shopping buddy. The user "${name}" just completed a budget shopping challenge, spending ₱${total.toLocaleString()} out of a ₱5,000 fund (used ${usedPct}% of budget) on these ${items.length} items:\n${itemsList}\n${promoNote}\n\nWrite a short, personal comment (2-3 sentences) about their shopping choices. Be warm, casual, respectful, and enthusiastic. Mention specific items they chose and what it says about their priorities or smart thinking. If they used promotions, praise their savvy saving. End with "- boss" as your signature on a new line.`,
           response_json_schema: { type: "object", properties: { comment: { type: "string" } } },
         });
         setComment(res.comment);
@@ -107,8 +115,8 @@ export default function CheckoutResult({ name, items, promotion, onContinue }) {
           )}
         </motion.div>
 
-        {/* Voucher saved */}
-        {promotion && discount > 0 && (
+        {/* Total savings */}
+        {totalDiscount > 0 && (
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -119,8 +127,10 @@ export default function CheckoutResult({ name, items, promotion, onContinue }) {
               <Ticket className="h-4 w-4" />
             </div>
             <div className="flex-1">
-              <p className="text-sm font-bold text-emerald-700">You saved {peso(discount)}!</p>
-              <p className="text-xs text-emerald-600">{promoLabel(promotion)} · {promotion.title}</p>
+              <p className="text-sm font-bold text-emerald-700">You saved {peso(totalDiscount)}!</p>
+              <p className="text-xs text-emerald-600">
+                {itemDiscount > 0 && cartDiscount > 0 ? "Item promos + cart voucher" : itemDiscount > 0 ? "Per-item promotions" : promoLabel(promotion)}
+              </p>
             </div>
           </motion.div>
         )}
@@ -141,16 +151,24 @@ export default function CheckoutResult({ name, items, promotion, onContinue }) {
               <span>Total Budget</span>
               <span className="font-medium text-slate-700">{peso(FUND)}</span>
             </div>
-            {discount > 0 && (
+            {totalDiscount > 0 && (
               <>
                 <div className="flex justify-between text-slate-500">
                   <span>Subtotal</span>
                   <span className="text-slate-400 line-through">{peso(subtotal)}</span>
                 </div>
-                <div className="flex justify-between text-emerald-600">
-                  <span>Voucher Savings</span>
-                  <span className="font-bold">−{peso(discount)}</span>
-                </div>
+                {itemDiscount > 0 && (
+                  <div className="flex justify-between text-orange-600">
+                    <span className="flex items-center gap-1"><Package className="h-3.5 w-3.5" /> Item Discounts</span>
+                    <span className="font-bold">−{peso(itemDiscount)}</span>
+                  </div>
+                )}
+                {cartDiscount > 0 && (
+                  <div className="flex justify-between text-emerald-600">
+                    <span>Cart Voucher</span>
+                    <span className="font-bold">−{peso(cartDiscount)}</span>
+                  </div>
+                )}
               </>
             )}
             <div className="flex justify-between text-slate-500">
@@ -184,24 +202,40 @@ export default function CheckoutResult({ name, items, promotion, onContinue }) {
             Items Purchased ({items.length})
           </p>
           <div className="space-y-2">
-            {items.map((item, idx) => (
-              <motion.div
-                key={item.id || idx}
-                initial={{ opacity: 0, x: -10 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.7 + idx * 0.05 }}
-                className="flex gap-3 border-b border-slate-100 pb-2 last:border-0"
-              >
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-slate-100">
-                  <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="line-clamp-2 text-sm font-medium text-slate-700">{item.name}</p>
-                  <span className="text-[10px] text-slate-400">{item.category}</span>
-                </div>
-                <p className="text-sm font-bold text-orange-500">{peso(item.price)}</p>
-              </motion.div>
-            ))}
+            {items.map((item, idx) => {
+              const promo = itemPromoMap[item.id];
+              const unitDiscount = promo ? calcAllItemDiscounts([item], itemPromoMap) : 0;
+              return (
+                <motion.div
+                  key={item.id || idx}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.7 + idx * 0.05 }}
+                  className="flex gap-3 border-b border-slate-100 pb-2 last:border-0"
+                >
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-slate-100">
+                    <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="line-clamp-2 text-sm font-medium text-slate-700">{item.name}</p>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[10px] text-slate-400">{item.category}</span>
+                      {promo && (
+                        <span className="flex items-center gap-0.5 rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold text-orange-600">
+                          <Package className="h-2.5 w-2.5" /> {promoLabel(promo)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    {unitDiscount > 0 && (
+                      <p className="text-[9px] text-slate-400 line-through">{peso(item.price)}</p>
+                    )}
+                    <p className="text-sm font-bold text-orange-500">{peso(item.price - unitDiscount)}</p>
+                  </div>
+                </motion.div>
+              );
+            })}
           </div>
         </motion.div>
       </div>

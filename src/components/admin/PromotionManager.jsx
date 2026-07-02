@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Pencil, Trash2, Loader2, Ticket, Power } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, Ticket, Power, Package } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import { promoLabel } from "@/lib/promoUtils";
@@ -16,17 +16,27 @@ const COLOR_DOT = {
 
 export default function PromotionManager() {
   const [promos, setPromos] = useState([]);
+  const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const { toast } = useToast();
 
   const load = () => {
-    base44.entities.Promotion.list('sort_order', 100)
-      .then(setPromos)
-      .finally(() => setLoading(false));
+    Promise.all([
+      base44.entities.Promotion.list('sort_order', 100),
+      base44.entities.ChallengeItem.list('sort_order', 200),
+    ]).then(([promoList, itemList]) => {
+      setPromos(promoList);
+      setItems(itemList);
+    }).finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, []);
+
+  const itemName = (id) => {
+    const it = items.find(i => i.id === id);
+    return it ? it.name : "Unknown item";
+  };
 
   const handleDelete = async (promo) => {
     if (!confirm(`Delete "${promo.title}"?`)) return;
@@ -88,10 +98,17 @@ export default function PromotionManager() {
                 <Ticket className="h-5 w-5" />
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <p className="truncate text-sm font-bold text-slate-800">{promo.title}</p>
                   <span className="shrink-0 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-black text-orange-600">
                     {promoLabel(promo)}
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    promo.item_id ? "bg-violet-100 text-violet-600" : "bg-slate-100 text-slate-500"
+                  }`}>
+                    {promo.item_id ? (
+                      <span className="flex items-center gap-0.5"><Package className="h-2.5 w-2.5" /> {itemName(promo.item_id)}</span>
+                    ) : "Whole Cart"}
                   </span>
                 </div>
                 <p className="truncate text-xs text-slate-400">{promo.description || promo.type}</p>

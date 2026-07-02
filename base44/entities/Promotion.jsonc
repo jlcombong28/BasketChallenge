@@ -28,6 +28,10 @@
       "type": "string",
       "default": "orange"
     },
+    "item_id": {
+      "type": "string",
+      "description": "Links to a ChallengeItem. Empty = whole cart, set = per-item."
+    },
     "active": {
       "type": "boolean",
       "default": true

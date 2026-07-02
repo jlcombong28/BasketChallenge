@@ -1,6 +1,6 @@
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Ticket, Check, Flame, Zap } from "lucide-react";
+import { Ticket, Check, Flame, Zap, Package } from "lucide-react";
 
 const COLOR_MAP = {
   orange: { bg: "from-orange-500 to-amber-500", glow: "shadow-orange-500/40", ring: "ring-orange-400" },
@@ -10,8 +10,13 @@ const COLOR_MAP = {
   blue: { bg: "from-blue-500 to-cyan-500", glow: "shadow-blue-500/40", ring: "ring-blue-400" },
 };
 
-export default function PromoBanner({ promotions, collectedPromo, onCollect }) {
+export default function PromoBanner({ promotions, collectedPromo, onCollect, items }) {
   if (!promotions || promotions.length === 0) return null;
+
+  const itemName = (id) => {
+    const it = (items || []).find(i => i.id === id);
+    return it ? it.name : "item";
+  };
 
   return (
     <div className="bg-slate-900 py-2.5">
@@ -29,7 +34,8 @@ export default function PromoBanner({ promotions, collectedPromo, onCollect }) {
       <div className="flex gap-2 overflow-x-auto px-3 pb-1 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
         {promotions.map((promo, idx) => {
           const c = COLOR_MAP[promo.color] || COLOR_MAP.orange;
-          const collected = collectedPromo?.id === promo.id;
+          const isPerItem = !!promo.item_id;
+          const collected = !isPerItem && collectedPromo?.id === promo.id;
           return (
             <motion.div
               key={promo.id}
@@ -37,8 +43,8 @@ export default function PromoBanner({ promotions, collectedPromo, onCollect }) {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: idx * 0.08 }}
               whileTap={{ scale: 0.95 }}
-              onClick={() => onCollect(collected ? null : promo)}
-              className={`relative flex shrink-0 cursor-pointer items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r ${c.bg} px-3 py-2 text-white shadow-lg ${collected ? `ring-2 ${c.ring} ${c.glow}` : c.glow}`}
+              onClick={() => !isPerItem && onCollect(collected ? null : promo)}
+              className={`relative flex shrink-0 items-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r ${c.bg} px-3 py-2 text-white shadow-lg ${collected ? `ring-2 ${c.ring} ${c.glow}` : c.glow} ${isPerItem ? "cursor-default" : "cursor-pointer"}`}
             >
               {/* shine sweep */}
               <motion.div
@@ -50,7 +56,7 @@ export default function PromoBanner({ promotions, collectedPromo, onCollect }) {
 
               {/* ticket icon */}
               <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/20 backdrop-blur">
-                {collected ? <Check className="h-4 w-4" strokeWidth={3} /> : <Ticket className="h-4 w-4" />}
+                {isPerItem ? <Package className="h-4 w-4" /> : collected ? <Check className="h-4 w-4" strokeWidth={3} /> : <Ticket className="h-4 w-4" />}
               </div>
 
               {/* content */}
@@ -59,13 +65,25 @@ export default function PromoBanner({ promotions, collectedPromo, onCollect }) {
                   <Zap className="h-3 w-3 fill-yellow-300 text-yellow-300" />
                   <p className="text-sm font-black leading-none">{promo.badge_text || promo.title}</p>
                 </div>
-                <p className="mt-0.5 text-[10px] leading-tight text-white/80">{promo.title}</p>
+                <p className="mt-0.5 truncate text-[10px] leading-tight text-white/80">
+                  {isPerItem ? `On: ${itemName(promo.item_id)}` : promo.title}
+                </p>
               </div>
 
-              {/* collect / collected badge */}
+              {/* badge */}
               <div className="relative ml-1 shrink-0">
                 <AnimatePresence mode="wait">
-                  {collected ? (
+                  {isPerItem ? (
+                    <motion.span
+                      key="auto"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      exit={{ scale: 0 }}
+                      className="block rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-bold backdrop-blur"
+                    >
+                      Auto
+                    </motion.span>
+                  ) : collected ? (
                     <motion.span
                       key="collected"
                       initial={{ scale: 0 }}
