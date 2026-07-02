@@ -9,14 +9,16 @@ export default function Home() {
   const [step, setStep] = useState("onboarding");
   const [name, setName] = useState("");
   const [selectedItems, setSelectedItems] = useState([]);
+  const [promo, setPromo] = useState(null);
 
   if (step === "shopping") {
     return (
       <ShoppingPage
         name={name}
         onExit={() => setStep("onboarding")}
-        onCheckout={(items) => {
+        onCheckout={(items, collectedPromo) => {
           setSelectedItems(items);
+          setPromo(collectedPromo);
           setStep("checkout");
         }}
       />
@@ -28,6 +30,7 @@ export default function Home() {
       <CheckoutPage
         name={name}
         items={selectedItems}
+        promotion={promo}
         onBack={() => setStep("shopping")}
         onPlaceOrder={() => setStep("result")}
       />
@@ -39,8 +42,10 @@ export default function Home() {
       <CheckoutResult
         name={name}
         items={selectedItems}
+        promotion={promo}
         onContinue={() => {
           setSelectedItems([]);
+          setPromo(null);
           setStep("shopping");
         }}
       />

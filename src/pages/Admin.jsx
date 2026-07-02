@@ -3,9 +3,10 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ShieldAlert, ArrowLeft, Loader2, Package, BarChart3 } from "lucide-react";
+import { ShieldAlert, ArrowLeft, Loader2, Package, BarChart3, Ticket } from "lucide-react";
 import ItemManager from "@/components/admin/ItemManager";
 import ResultsView from "@/components/admin/ResultsView";
+import PromotionManager from "@/components/admin/PromotionManager";
 
 export default function Admin() {
   const [user, setUser] = useState(null);
@@ -62,16 +63,22 @@ export default function Admin() {
 
       <main className="mx-auto max-w-2xl px-4 py-5">
         <Tabs defaultValue="items">
-          <TabsList className="mb-4 grid w-full grid-cols-2">
+          <TabsList className="mb-4 grid w-full grid-cols-3">
             <TabsTrigger value="items" className="flex items-center gap-1.5">
               <Package className="h-4 w-4" /> Items
             </TabsTrigger>
+            <TabsTrigger value="promos" className="flex items-center gap-1.5">
+              <Ticket className="h-4 w-4" /> Promos
+            </TabsTrigger>
             <TabsTrigger value="results" className="flex items-center gap-1.5">
-              <BarChart3 className="h-4 w-4" /> Live Results
+              <BarChart3 className="h-4 w-4" /> Results
             </TabsTrigger>
           </TabsList>
           <TabsContent value="items">
             <ItemManager />
+          </TabsContent>
+          <TabsContent value="promos">
+            <PromotionManager />
           </TabsContent>
           <TabsContent value="results">
             <ResultsView />

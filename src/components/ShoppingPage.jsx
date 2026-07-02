@@ -1,8 +1,10 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Search, ShoppingCart, LogOut, Loader2, Wallet } from "lucide-react";
+import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket } from "lucide-react";
 import ItemCard from "@/components/ItemCard";
+import PromoBanner from "@/components/PromoBanner";
 import { base44 } from "@/api/base44Client";
+import { calcDiscount, promoLabel } from "@/lib/promoUtils";
 
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
@@ -11,15 +13,21 @@ const SORTS = ["Relevance", "Latest", "Top Sales", "Price"];
 
 export default function ShoppingPage({ name, onExit, onCheckout }) {
   const [items, setItems] = useState([]);
+  const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState([]);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("Relevance");
+  const [collectedPromo, setCollectedPromo] = useState(null);
 
   useEffect(() => {
-    base44.entities.ChallengeItem.list('sort_order', 100)
-      .then(setItems)
-      .finally(() => setLoading(false));
+    Promise.all([
+      base44.entities.ChallengeItem.list('sort_order', 100),
+      base44.entities.Promotion.list('sort_order', 100).then(all => all.filter(p => p.active)),
+    ]).then(([itemList, promoList]) => {
+      setItems(itemList);
+      setPromos(promoList);
+    }).finally(() => setLoading(false));
   }, []);
 
   const filtered = useMemo(() => {
@@ -37,7 +45,9 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
     () => items.filter(i => selected.includes(i.id)),
     [items, selected]
   );
-  const total = selectedItems.reduce((s, i) => s + i.price, 0);
+  const subtotal = selectedItems.reduce((s, i) => s + i.price, 0);
+  const discount = calcDiscount(subtotal, collectedPromo, selectedItems);
+  const total = subtotal - discount;
   const overBudget = total > FUND;
   const progress = Math.min((total / FUND) * 100, 100);
 
@@ -80,7 +90,6 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
           </div>
         </div>
 
-        {/* Greeting */}
         <p className="mt-2 text-sm font-medium">Hi, {name}! 👋 Welcome to Base 44 Mall</p>
 
         {/* Budget bar */}
@@ -97,6 +106,13 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
           </div>
         </div>
       </header>
+
+      {/* Animated promo banners */}
+      <PromoBanner
+        promotions={promos}
+        collectedPromo={collectedPromo}
+        onCollect={setCollectedPromo}
+      />
 
       {/* Sort tabs */}
       <div className="flex items-center gap-0 border-b border-slate-200 bg-white px-2 text-xs">
@@ -125,19 +141,36 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
       </main>
 
       {/* Bottom checkout bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
-        <div>
-          <p className="text-[11px] text-slate-400">Total ({selected.length} item{selected.length !== 1 ? "s" : ""})</p>
-          <p className={`text-lg font-bold ${overBudget ? "text-red-500" : "text-orange-500"}`}>{peso(total)}</p>
+      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+        {collectedPromo && discount > 0 && (
+          <div className="mb-1.5 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-1.5 text-xs">
+            <span className="flex items-center gap-1 font-bold text-emerald-600">
+              <Ticket className="h-3 w-3" /> {promoLabel(collectedPromo)} applied
+            </span>
+            <span className="font-bold text-emerald-600">−{peso(discount)}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[11px] text-slate-400">Total ({selected.length} item{selected.length !== 1 ? "s" : ""})</p>
+            {discount > 0 ? (
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-400 line-through">{peso(subtotal)}</span>
+                <p className={`text-lg font-bold ${overBudget ? "text-red-500" : "text-orange-500"}`}>{peso(total)}</p>
+              </div>
+            ) : (
+              <p className={`text-lg font-bold ${overBudget ? "text-red-500" : "text-orange-500"}`}>{peso(total)}</p>
+            )}
+          </div>
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            onClick={() => selectedItems.length > 0 && !overBudget && onCheckout(selectedItems, collectedPromo)}
+            disabled={selectedItems.length === 0 || overBudget}
+            className="rounded-md bg-orange-500 px-8 py-3 text-sm font-bold text-white shadow disabled:opacity-40"
+          >
+            Check Out
+          </motion.button>
         </div>
-        <motion.button
-          whileTap={{ scale: 0.96 }}
-          onClick={() => selectedItems.length > 0 && !overBudget && onCheckout(selectedItems)}
-          disabled={selectedItems.length === 0 || overBudget}
-          className="rounded-md bg-orange-500 px-8 py-3 text-sm font-bold text-white shadow disabled:opacity-40"
-        >
-          Check Out
-        </motion.button>
       </div>
     </div>
   );

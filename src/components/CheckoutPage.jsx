@@ -1,14 +1,17 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowLeft, MapPin, Wallet, Loader2, Tag, Truck } from "lucide-react";
+import { ArrowLeft, MapPin, Wallet, Loader2, Tag, Truck, Ticket } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { calcDiscount, promoLabel } from "@/lib/promoUtils";
 
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function CheckoutPage({ name, items, onBack, onPlaceOrder }) {
+export default function CheckoutPage({ name, items, promotion, onBack, onPlaceOrder }) {
   const [placing, setPlacing] = useState(false);
-  const total = items.reduce((s, i) => s + i.price, 0);
+  const subtotal = items.reduce((s, i) => s + i.price, 0);
+  const discount = calcDiscount(subtotal, promotion, items);
+  const total = subtotal - discount;
   const remaining = FUND - total;
 
   const handlePlaceOrder = async () => {
@@ -77,6 +80,24 @@ export default function CheckoutPage({ name, items, onBack, onPlaceOrder }) {
           </div>
         </div>
 
+        {/* Voucher applied */}
+        {promotion && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="flex items-center gap-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 p-3 ring-1 ring-emerald-200"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white">
+              <Ticket className="h-4 w-4" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-bold text-emerald-700">{promoLabel(promotion)} Applied!</p>
+              <p className="text-xs text-emerald-600">{promotion.title}</p>
+            </div>
+            <p className="text-sm font-black text-emerald-600">−{peso(discount)}</p>
+          </motion.div>
+        )}
+
         {/* Payment method */}
         <div className="flex items-center gap-3 rounded-lg bg-white p-3">
           <Wallet className="h-5 w-5 text-orange-500" />
@@ -93,15 +114,15 @@ export default function CheckoutPage({ name, items, onBack, onPlaceOrder }) {
           <div className="space-y-1.5 text-sm">
             <div className="flex justify-between text-slate-500">
               <span>Merchandise Subtotal</span>
-              <span>{peso(total)}</span>
+              <span>{peso(subtotal)}</span>
             </div>
             <div className="flex justify-between text-slate-500">
               <span className="flex items-center gap-1"><Truck className="h-3.5 w-3.5" /> Shipping Fee</span>
               <span className="text-emerald-500">FREE</span>
             </div>
             <div className="flex justify-between text-slate-500">
-              <span className="flex items-center gap-1"><Tag className="h-3.5 w-3.5" /> Voucher Applied</span>
-              <span className="text-emerald-500">₱0</span>
+              <span className="flex items-center gap-1"><Tag className="h-3.5 w-3.5" /> Voucher Discount</span>
+              <span className="font-bold text-emerald-500">{discount > 0 ? `−${peso(discount)}` : "₱0"}</span>
             </div>
             <div className="mt-1 flex justify-between border-t border-slate-100 pt-1.5 font-bold text-slate-800">
               <span>Total Payment</span>
@@ -115,7 +136,14 @@ export default function CheckoutPage({ name, items, onBack, onPlaceOrder }) {
       <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
         <div>
           <p className="text-[11px] text-slate-400">Total</p>
-          <p className="text-lg font-bold text-orange-500">{peso(total)}</p>
+          {discount > 0 ? (
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs text-slate-400 line-through">{peso(subtotal)}</span>
+              <p className="text-lg font-bold text-orange-500">{peso(total)}</p>
+            </div>
+          ) : (
+            <p className="text-lg font-bold text-orange-500">{peso(total)}</p>
+          )}
         </div>
         <motion.button
           whileTap={{ scale: 0.96 }}

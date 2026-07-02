@@ -1,17 +1,20 @@
 import React, { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, ShoppingBag, Loader2, Wallet, Sparkles } from "lucide-react";
+import { CheckCircle2, ShoppingBag, Loader2, Wallet, Sparkles, Ticket } from "lucide-react";
 import confetti from "canvas-confetti";
 import { base44 } from "@/api/base44Client";
+import { calcDiscount, promoLabel } from "@/lib/promoUtils";
 
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function CheckoutResult({ name, items, onContinue }) {
+export default function CheckoutResult({ name, items, promotion, onContinue }) {
   const [comment, setComment] = useState("");
   const [loadingComment, setLoadingComment] = useState(true);
 
-  const total = items.reduce((s, i) => s + i.price, 0);
+  const subtotal = items.reduce((s, i) => s + i.price, 0);
+  const discount = calcDiscount(subtotal, promotion, items);
+  const total = subtotal - discount;
   const remaining = FUND - total;
   const usedPct = Math.round((total / FUND) * 100);
 
@@ -28,8 +31,9 @@ export default function CheckoutResult({ name, items, onContinue }) {
     const generate = async () => {
       try {
         const itemsList = items.map(i => `- ${i.name} (${i.category}, ₱${i.price.toLocaleString()})`).join("\n");
+        const promoNote = promotion ? ` They also smartly used a "${promoLabel(promotion)}" voucher and saved ₱${discount.toLocaleString()}!` : "";
         const res = await base44.integrations.Core.InvokeLLM({
-          prompt: `You are a warm, casual, respectful, and enthusiastic shopping buddy. The user "${name}" just completed a budget shopping challenge, spending ₱${total.toLocaleString()} out of a ₱5,000 fund (used ${usedPct}% of budget) on these ${items.length} items:\n${itemsList}\n\nWrite a short, personal comment (2-3 sentences) about their shopping choices. Be warm, casual, respectful, and enthusiastic. Mention specific items they chose and what it says about their priorities or smart thinking. End with "- boss" as your signature on a new line.`,
+          prompt: `You are a warm, casual, respectful, and enthusiastic shopping buddy. The user "${name}" just completed a budget shopping challenge, spending ₱${total.toLocaleString()} out of a ₱5,000 fund (used ${usedPct}% of budget) on these ${items.length} items:\n${itemsList}\n${promoNote}\n\nWrite a short, personal comment (2-3 sentences) about their shopping choices. Be warm, casual, respectful, and enthusiastic. Mention specific items they chose and what it says about their priorities or smart thinking. If they used a voucher, praise their savvy saving. End with "- boss" as your signature on a new line.`,
           response_json_schema: { type: "object", properties: { comment: { type: "string" } } },
         });
         setComment(res.comment);
@@ -103,6 +107,24 @@ export default function CheckoutResult({ name, items, onContinue }) {
           )}
         </motion.div>
 
+        {/* Voucher saved */}
+        {promotion && discount > 0 && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.45 }}
+            className="flex items-center gap-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 p-3 ring-1 ring-emerald-200"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white">
+              <Ticket className="h-4 w-4" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-bold text-emerald-700">You saved {peso(discount)}!</p>
+              <p className="text-xs text-emerald-600">{promoLabel(promotion)} · {promotion.title}</p>
+            </div>
+          </motion.div>
+        )}
+
         {/* Budget breakdown */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -119,6 +141,18 @@ export default function CheckoutResult({ name, items, onContinue }) {
               <span>Total Budget</span>
               <span className="font-medium text-slate-700">{peso(FUND)}</span>
             </div>
+            {discount > 0 && (
+              <>
+                <div className="flex justify-between text-slate-500">
+                  <span>Subtotal</span>
+                  <span className="text-slate-400 line-through">{peso(subtotal)}</span>
+                </div>
+                <div className="flex justify-between text-emerald-600">
+                  <span>Voucher Savings</span>
+                  <span className="font-bold">−{peso(discount)}</span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between text-slate-500">
               <span>Amount Spent</span>
               <span className="font-bold text-orange-500">{peso(total)}</span>
