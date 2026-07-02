@@ -1,0 +1,25 @@
+{
+  "name": "ChallengeResult",
+  "type": "object",
+  "properties": {
+    "user_name": {
+      "type": "string"
+    },
+    "total_spent": {
+      "type": "number"
+    },
+    "item_count": {
+      "type": "number"
+    },
+    "items_json": {
+      "type": "string"
+    },
+    "locked": {
+      "type": "boolean",
+      "default": true
+    }
+  },
+  "required": [
+    "user_name"
+  ]
+}

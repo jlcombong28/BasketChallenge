@@ -10,7 +10,7 @@ const CATEGORY_STYLES = {
 
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function ItemCard({ item, selected, onToggle }) {
+export default function ItemCard({ item, index = 0, selected, onToggle }) {
   const [imgError, setImgError] = useState(false);
   const style = CATEGORY_STYLES[item.category] || {
     badge: "bg-slate-100 text-slate-600",
@@ -29,7 +29,7 @@ export default function ItemCard({ item, selected, onToggle }) {
       transition={{
         opacity: { duration: 0.3 },
         scale: { duration: 0.3 },
-        y: { repeat: Infinity, duration: 3, ease: "easeInOut", delay: item.id * 0.15 },
+        y: { repeat: Infinity, duration: 3, ease: "easeInOut", delay: index * 0.12 },
       }}
       whileTap={{ scale: 0.97 }}
       whileHover={{ y: -10, scale: 1.03 }}

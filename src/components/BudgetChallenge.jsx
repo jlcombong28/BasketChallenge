@@ -1,149 +1,11 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
-import { Lock, LogOut, AlertTriangle, CheckCircle2, Trophy, RotateCcw, Flame } from "lucide-react";
+import { Lock, LogOut, AlertTriangle, Trophy, RotateCcw, Flame, Loader2 } from "lucide-react";
 import confetti from "canvas-confetti";
 import ItemCard from "@/components/ItemCard";
+import { base44 } from "@/api/base44Client";
 
 const FUND = 5000;
-
-const ITEMS = [
-  {
-    id: 1,
-    name: "Monthly Grocery & Pantry Restock",
-    sub: "Puregold",
-    category: "Urgent Need",
-    price: 3500,
-    image: "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&q=80",
-    emoji: "🛒",
-  },
-  {
-    id: 2,
-    name: "Emergency Smartphone Screen Repair",
-    sub: "Local Shop",
-    category: "Urgent Need",
-    price: 2500,
-    image: "https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?w=500&q=80",
-    emoji: "📱",
-  },
-  {
-    id: 3,
-    name: "Anker Soundcore P2 Mini Earbuds",
-    sub: "Wireless Audio",
-    category: "Want",
-    price: 2500,
-    image: "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?w=500&q=80",
-    emoji: "🎧",
-  },
-  {
-    id: 4,
-    name: "Gaabor 8L Large Capacity Air Fryer",
-    sub: "Home Upgrade",
-    category: "Home Upgrade",
-    price: 2500,
-    image: "https://images.unsplash.com/photo-1585515320310-259814833e62?w=500&q=80",
-    emoji: "🍟",
-  },
-  {
-    id: 5,
-    name: "Royal Kludge RK61 Mechanical Keyboard",
-    sub: "Gaming Gear",
-    category: "Want",
-    price: 2000,
-    image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=500&q=80",
-    emoji: "⌨️",
-  },
-  {
-    id: 6,
-    name: "Classic Premium Minimalist Leather Sneakers",
-    sub: "Fashion",
-    category: "Want",
-    price: 2000,
-    image: "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=500&q=80",
-    emoji: "👟",
-  },
-  {
-    id: 7,
-    name: "Motorcycle Change Oil & Maintenance",
-    sub: "Motolite / Shell",
-    category: "Urgent Need",
-    price: 1500,
-    image: "https://images.unsplash.com/photo-1558981806-ec527fa55c1f?w=500&q=80",
-    emoji: "🏍️",
-  },
-  {
-    id: 8,
-    name: "Xiaomi Redmi Smart Band 8",
-    sub: "Wearable",
-    category: "Want",
-    price: 1500,
-    image: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500&q=80",
-    emoji: "⌚",
-  },
-  {
-    id: 9,
-    name: "Gaabor 4L Non-Stick Air Fryer",
-    sub: "Home Upgrade",
-    category: "Home Upgrade",
-    price: 1500,
-    image: "https://images.unsplash.com/photo-1626806787461-102c1b39fdd6?w=500&q=80",
-    emoji: "🍟",
-  },
-  {
-    id: 10,
-    name: "Premium Dermatological Skincare Re-up Set",
-    sub: "Self-Care",
-    category: "Want",
-    price: 1500,
-    image: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=500&q=80",
-    emoji: "🧴",
-  },
-  {
-    id: 11,
-    name: "Prescription Maintenance & Multivitamins",
-    sub: "Mercury Drug",
-    category: "Urgent Need",
-    price: 1000,
-    image: "https://images.unsplash.com/photo-1631549916768-4119b2e5f926?w=500&q=80",
-    emoji: "💊",
-  },
-  {
-    id: 12,
-    name: "Handwriting / Streaming Desk Ring Light",
-    sub: "Content Setup",
-    category: "Want",
-    price: 1000,
-    image: "https://images.unsplash.com/photo-1591696205602-2f950c417cb9?w=500&q=80",
-    emoji: "💡",
-  },
-  {
-    id: 13,
-    name: "Gaabor Multi-Functional 1.8L Rice Cooker",
-    sub: "Home Upgrade",
-    category: "Home Upgrade",
-    price: 1000,
-    image: "https://images.unsplash.com/photo-1585032226651-759b368d7246?w=500&q=80",
-    emoji: "🍚",
-  },
-  {
-    id: 14,
-    name: "Gaabor Portable Handy Vacuum Cleaner",
-    sub: "Home Upgrade",
-    category: "Home Upgrade",
-    price: 1000,
-    image: "https://images.unsplash.com/photo-1558317374-067fb5f30001?w=500&q=80",
-    emoji: "🧹",
-  },
-  {
-    id: 15,
-    name: "Salon Makeover & Premium Grooming",
-    sub: "Self-Care",
-    category: "Want",
-    price: 1000,
-    image: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=500&q=80",
-    emoji: "💈",
-  },
-];
-
 const peso = (n) => "₱" + n.toLocaleString();
 
 function AnimatedNumber({ value }) {
@@ -163,16 +25,20 @@ function AnimatedNumber({ value }) {
 }
 
 export default function BudgetChallenge({ name, onExit }) {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState([]);
   const [locked, setLocked] = useState(false);
 
+  useEffect(() => {
+    base44.entities.ChallengeItem.list('sort_order', 100)
+      .then(setItems)
+      .finally(() => setLoading(false));
+  }, []);
+
   const total = useMemo(
-    () =>
-      ITEMS.filter((i) => selected.includes(i.id)).reduce(
-        (sum, i) => sum + i.price,
-        0
-      ),
-    [selected]
+    () => items.filter((i) => selected.includes(i.id)).reduce((sum, i) => sum + i.price, 0),
+    [selected, items]
   );
 
   const overBudget = total > FUND;
@@ -186,13 +52,31 @@ export default function BudgetChallenge({ name, onExit }) {
     );
   };
 
-  const handleLock = () => {
+  const handleLock = async () => {
     if (overBudget || total === 0) return;
+    const selectedItems = items.filter((i) => selected.includes(i.id));
+    try {
+      await base44.entities.ChallengeResult.create({
+        user_name: name,
+        total_spent: total,
+        item_count: selectedItems.length,
+        items_json: JSON.stringify(selectedItems.map((i) => ({ name: i.name, price: i.price, category: i.category }))),
+        locked: true,
+      });
+    } catch (e) { /* training sim — ignore save errors */ }
     setLocked(true);
     confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 }, colors: ["#ee4d2d", "#f59e0b", "#10b981"] });
     setTimeout(() => confetti({ particleCount: 80, angle: 60, spread: 55, origin: { x: 0 } }), 200);
     setTimeout(() => confetti({ particleCount: 80, angle: 120, spread: 55, origin: { x: 1 } }), 400);
   };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <Loader2 className="h-8 w-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   if (locked) {
     return (
@@ -230,7 +114,7 @@ export default function BudgetChallenge({ name, onExit }) {
           transition={{ delay: 0.5 }}
           className="mt-6 w-full max-w-sm space-y-2"
         >
-          {ITEMS.filter((i) => selected.includes(i.id)).map((i, idx) => (
+          {items.filter((i) => selected.includes(i.id)).map((i, idx) => (
             <motion.div
               key={i.id}
               initial={{ opacity: 0, x: -20 }}
@@ -265,7 +149,6 @@ export default function BudgetChallenge({ name, onExit }) {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-36">
-      {/* Game HUD Header */}
       <motion.header
         initial={{ y: -80, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -294,7 +177,6 @@ export default function BudgetChallenge({ name, onExit }) {
           </button>
         </div>
 
-        {/* Stat cards */}
         <div className="mt-4 flex gap-3">
           <div className="flex-1 rounded-2xl bg-white/15 px-4 py-2.5 backdrop-blur">
             <p className="text-[10px] font-bold uppercase tracking-wide text-orange-100">
@@ -318,7 +200,6 @@ export default function BudgetChallenge({ name, onExit }) {
           </motion.div>
         </div>
 
-        {/* Budget progress bar */}
         <div className="mt-3">
           <div className="flex justify-between text-[11px] font-bold text-orange-100">
             <span>Budget used</span>
@@ -334,7 +215,6 @@ export default function BudgetChallenge({ name, onExit }) {
         </div>
       </motion.header>
 
-      {/* Catalog */}
       <main className="px-4 pt-5">
         <div className="mb-3 flex items-center gap-2">
           <Flame className="h-4 w-4 text-orange-500" />
@@ -344,10 +224,11 @@ export default function BudgetChallenge({ name, onExit }) {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-2">
           <AnimatePresence>
-            {ITEMS.map((item) => (
+            {items.map((item, idx) => (
               <ItemCard
                 key={item.id}
                 item={item}
+                index={idx}
                 selected={selected.includes(item.id)}
                 onToggle={() => toggle(item.id)}
               />
@@ -356,7 +237,6 @@ export default function BudgetChallenge({ name, onExit }) {
         </div>
       </main>
 
-      {/* Sticky action bar */}
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-orange-100 bg-white/95 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] backdrop-blur">
         <div className="mx-auto max-w-lg">
           <AnimatePresence>
@@ -387,7 +267,6 @@ export default function BudgetChallenge({ name, onExit }) {
         </div>
       </div>
 
-      {/* Floating cart badge */}
       <AnimatePresence>
         {itemCount > 0 && !locked && (
           <motion.div
