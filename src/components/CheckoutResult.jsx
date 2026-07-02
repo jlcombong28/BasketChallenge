@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, ShoppingBag, Loader2, Wallet, Sparkles, Ticket, Package } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Wallet, Sparkles, Ticket, Package } from "lucide-react";
 import confetti from "canvas-confetti";
+import html2canvas from "html2canvas";
 import { base44 } from "@/api/base44Client";
 import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
 
@@ -11,6 +12,27 @@ const peso = (n) => "₱" + n.toLocaleString();
 export default function CheckoutResult({ name, items, promotion, itemPromos, onContinue }) {
   const [comment, setComment] = useState("");
   const [loadingComment, setLoadingComment] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const cardRef = useRef(null);
+
+  const handleDownload = async () => {
+    if (!cardRef.current) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(cardRef.current, {
+        backgroundColor: "#f1f5f9",
+        scale: 2,
+        useCORS: true,
+      });
+      const link = document.createElement("a");
+      link.download = `base44-budget-${name.replace(/\s+/g, "-").toLowerCase()}.png`;
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } catch (e) {
+      /* ignore */
+    }
+    setDownloading(false);
+  };
 
   const itemPromoMap = useMemo(() => {
     const m = {};
@@ -56,6 +78,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos, onC
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24">
+      <div ref={cardRef} className="bg-slate-100">
       {/* Success header */}
       <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 px-5 pt-8 pb-6 text-center text-white">
         <motion.div
@@ -240,14 +263,18 @@ export default function CheckoutResult({ name, items, promotion, itemPromos, onC
         </motion.div>
       </div>
 
-      {/* Continue button */}
+      </div>
+
+      {/* Download button */}
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
         <motion.button
           whileTap={{ scale: 0.96 }}
-          onClick={onContinue}
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-orange-500 py-3 text-sm font-bold text-white shadow"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-orange-500 py-3 text-sm font-bold text-white shadow disabled:opacity-50"
         >
-          <ShoppingBag className="h-4 w-4" /> Continue Shopping
+          {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {downloading ? "Saving..." : "Download Results"}
         </motion.button>
       </div>
     </div>
