@@ -21,8 +21,18 @@ export default function ItemCard({ item, selected, onToggle }) {
     <motion.div
       layout
       initial={{ opacity: 0, scale: 0.9, y: 20 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
+      animate={{
+        opacity: 1,
+        scale: 1,
+        y: [0, -6, 0],
+      }}
+      transition={{
+        opacity: { duration: 0.3 },
+        scale: { duration: 0.3 },
+        y: { repeat: Infinity, duration: 3, ease: "easeInOut", delay: item.id * 0.15 },
+      }}
       whileTap={{ scale: 0.97 }}
+      whileHover={{ y: -10, scale: 1.03 }}
       onClick={onToggle}
       className={`relative flex cursor-pointer flex-col overflow-hidden rounded-2xl bg-white shadow-md transition ${
         selected ? "ring-2 ring-orange-500 shadow-orange-200" : "ring-1 ring-slate-100"
@@ -85,9 +95,12 @@ export default function ItemCard({ item, selected, onToggle }) {
 
       {/* Info */}
       <div className="flex flex-1 flex-col p-2.5">
-        <h3 className="text-sm font-bold leading-tight text-slate-800">
+        <h3 className="text-xs font-bold leading-tight text-slate-800">
           {item.name}
         </h3>
+        {item.sub && (
+          <p className="text-[10px] font-medium text-slate-400">{item.sub}</p>
+        )}
         <div className="mt-1 flex items-end justify-between">
           <p className="text-base font-black text-orange-600">{peso(item.price)}</p>
         </div>
