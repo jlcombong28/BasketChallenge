@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Check, ImageOff, Star, ShoppingCart } from "lucide-react";
+import { Plus, Minus, ImageOff, Star } from "lucide-react";
 
 const CATEGORY_STYLES = {
   "Urgent Need": { badge: "bg-red-500 text-white", label: "Urgent" },
@@ -17,10 +17,11 @@ function fakeStats(name) {
   return { rating: (4 + (h % 10) / 10).toFixed(1), sold: (h % 800) + 20 };
 }
 
-export default function ItemCard({ item, index = 0, selected, onToggle }) {
+export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement }) {
   const [imgError, setImgError] = useState(false);
   const style = CATEGORY_STYLES[item.category] || { badge: "bg-slate-400 text-white", label: "Item" };
   const stats = fakeStats(item.name);
+  const selected = qty > 0;
 
   return (
     <motion.div
@@ -29,7 +30,7 @@ export default function ItemCard({ item, index = 0, selected, onToggle }) {
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.04 }}
       whileTap={{ scale: 0.97 }}
-      onClick={onToggle}
+      onClick={onIncrement}
       className={`relative flex cursor-pointer flex-col overflow-hidden bg-white transition ${
         selected ? "ring-2 ring-orange-500" : "ring-1 ring-slate-200"
       }`}
@@ -55,7 +56,7 @@ export default function ItemCard({ item, index = 0, selected, onToggle }) {
           {style.label}
         </span>
 
-        {/* selected check */}
+        {/* qty badge */}
         <AnimatePresence>
           {selected && (
             <motion.div
@@ -63,9 +64,9 @@ export default function ItemCard({ item, index = 0, selected, onToggle }) {
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-orange-500 text-white shadow"
+              className="absolute right-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-black text-white shadow"
             >
-              <Check className="h-3.5 w-3.5" strokeWidth={3} />
+              ×{qty}
             </motion.div>
           )}
         </AnimatePresence>
@@ -88,27 +89,46 @@ export default function ItemCard({ item, index = 0, selected, onToggle }) {
           <span>{stats.sold} sold</span>
         </div>
 
-        {/* price + add button */}
+        {/* price + qty controls */}
         <div className="mt-1 flex items-center justify-between">
           <p className="text-base font-bold text-orange-500">{peso(item.price)}</p>
-          <motion.div
-            whileTap={{ scale: 0.85 }}
-            className={`flex h-7 w-7 items-center justify-center rounded-full ${
-              selected ? "bg-orange-500 text-white" : "bg-orange-50 text-orange-500"
-            }`}
-          >
-            <AnimatePresence mode="wait">
-              {selected ? (
-                <motion.span key="check" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
-                  <Check className="h-4 w-4" strokeWidth={3} />
-                </motion.span>
-              ) : (
-                <motion.span key="plus" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
-                  <Plus className="h-4 w-4" strokeWidth={3} />
-                </motion.span>
+          <div className="flex items-center gap-1">
+            <AnimatePresence>
+              {selected && (
+                <motion.button
+                  key="minus"
+                  initial={{ scale: 0, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0, opacity: 0 }}
+                  whileTap={{ scale: 0.85 }}
+                  onClick={(e) => { e.stopPropagation(); onDecrement(); }}
+                  className="flex h-7 w-7 items-center justify-center rounded-full bg-orange-100 text-orange-500"
+                >
+                  <Minus className="h-3.5 w-3.5" strokeWidth={3} />
+                </motion.button>
               )}
             </AnimatePresence>
-          </motion.div>
+            <motion.div
+              whileTap={{ scale: 0.85 }}
+              onClick={(e) => { e.stopPropagation(); onIncrement(); }}
+              className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                selected ? "bg-orange-500 text-white" : "bg-orange-50 text-orange-500"
+              }`}
+            >
+              <AnimatePresence mode="wait">
+                {selected ? (
+                  <motion.span key="qty" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
+                    className="text-xs font-black">
+                    {qty}
+                  </motion.span>
+                ) : (
+                  <motion.span key="plus" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                    <Plus className="h-4 w-4" strokeWidth={3} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          </div>
         </div>
       </div>
     </motion.div>

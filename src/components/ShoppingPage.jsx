@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket, AlertTriangle, X } from "lucide-react";
 import ItemCard from "@/components/ItemCard";
 import PromoBanner from "@/components/PromoBanner";
 import { base44 } from "@/api/base44Client";
@@ -15,10 +15,11 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
   const [items, setItems] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selected, setSelected] = useState([]);
+  const [quantities, setQuantities] = useState({});
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("Relevance");
   const [collectedPromo, setCollectedPromo] = useState(null);
+  const [dismissedOver, setDismissedOver] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -41,19 +42,40 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
     return list;
   }, [items, search, sort]);
 
-  const selectedItems = useMemo(
-    () => items.filter(i => selected.includes(i.id)),
-    [items, selected]
+  // Expand quantities into a flat list of items (with repeats for qty)
+  const selectedItems = useMemo(() => {
+    const out = [];
+    items.forEach(i => {
+      const q = quantities[i.id] || 0;
+      for (let k = 0; k < q; k++) out.push(i);
+    });
+    return out;
+  }, [items, quantities]);
+
+  const itemCount = useMemo(
+    () => Object.values(quantities).reduce((s, q) => s + q, 0),
+    [quantities]
   );
+
   const subtotal = selectedItems.reduce((s, i) => s + i.price, 0);
   const discount = calcDiscount(subtotal, collectedPromo, selectedItems);
   const total = subtotal - discount;
+  const remaining = FUND - total;
   const overBudget = total > FUND;
   const progress = Math.min((total / FUND) * 100, 100);
 
-  const toggle = (id) => {
-    setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
+  // Reset dismissal when back under budget
+  useEffect(() => {
+    if (!overBudget) setDismissedOver(false);
+  }, [overBudget]);
+
+  const increment = (id) => setQuantities(q => ({ ...q, [id]: (q[id] || 0) + 1 }));
+  const decrement = (id) => setQuantities(q => {
+    const next = (q[id] || 0) - 1;
+    const copy = { ...q };
+    if (next <= 0) delete copy[id]; else copy[id] = next;
+    return copy;
+  });
 
   if (loading) {
     return (
@@ -82,9 +104,9 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
           </button>
           <div className="relative">
             <ShoppingCart className="h-5 w-5" />
-            {selected.length > 0 && (
+            {itemCount > 0 && (
               <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-orange-500">
-                {selected.length}
+                {itemCount}
               </span>
             )}
           </div>
@@ -92,11 +114,17 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
 
         <p className="mt-2 text-sm font-medium">Hi, {name}! 👋 Welcome to Base 44 Mall</p>
 
-        {/* Budget bar */}
+        {/* Remaining budget — prominent */}
         <div className="mt-2 rounded-lg bg-white/15 px-3 py-2 backdrop-blur">
           <div className="flex items-center justify-between text-[11px] font-medium">
-            <span className="flex items-center gap-1"><Wallet className="h-3 w-3" /> Budget Fund</span>
-            <span>{peso(total)} / {peso(FUND)}</span>
+            <span className="flex items-center gap-1"><Wallet className="h-3 w-3" /> Remaining Budget</span>
+            <span className={`text-sm font-black ${remaining < 0 ? "text-red-200" : "text-white"}`}>
+              {remaining < 0 ? `−${peso(Math.abs(remaining))}` : peso(remaining)}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[10px] text-white/70">
+            <span>Spent {peso(total)}</span>
+            <span>Fund {peso(FUND)}</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/25">
             <motion.div
@@ -134,11 +162,61 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
             key={item.id}
             item={item}
             index={idx}
-            selected={selected.includes(item.id)}
-            onToggle={() => toggle(item.id)}
+            qty={quantities[item.id] || 0}
+            onIncrement={() => increment(item.id)}
+            onDecrement={() => decrement(item.id)}
           />
         ))}
       </main>
+
+      {/* Over-budget popup reminder */}
+      <AnimatePresence>
+        {overBudget && !dismissedOver && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ scale: 0.7, y: 40, rotate: -3 }}
+              animate={{ scale: 1, y: 0, rotate: 0 }}
+              exit={{ scale: 0.7, y: 40, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+              className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-white p-6 text-center shadow-2xl"
+            >
+              {/* shake glow */}
+              <motion.div
+                animate={{ rotate: [0, -6, 6, -6, 0] }}
+                transition={{ repeat: Infinity, duration: 0.6 }}
+                className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-red-100"
+              >
+                <AlertTriangle className="h-8 w-8 text-red-500" />
+              </motion.div>
+              <h3 className="text-lg font-black text-slate-800">Over Budget!</h3>
+              <p className="mt-1 text-sm text-slate-500">
+                You've spent <span className="font-bold text-red-500">{peso(total)}</span> but your budget is only <span className="font-bold text-slate-700">{peso(FUND)}</span>.
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                You're over by {peso(Math.abs(remaining))}. Remove some items to check out.
+              </p>
+              <motion.button
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setDismissedOver(true)}
+                className="mt-4 w-full rounded-xl bg-red-500 py-3 text-sm font-bold text-white shadow-lg shadow-red-500/30"
+              >
+                Got it
+              </motion.button>
+              <button
+                onClick={() => setDismissedOver(true)}
+                className="absolute right-4 top-4 rounded-full bg-slate-100 p-1.5 text-slate-400"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom checkout bar */}
       <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
@@ -152,15 +230,10 @@ export default function ShoppingPage({ name, onExit, onCheckout }) {
         )}
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[11px] text-slate-400">Total ({selected.length} item{selected.length !== 1 ? "s" : ""})</p>
-            {discount > 0 ? (
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-400 line-through">{peso(subtotal)}</span>
-                <p className={`text-lg font-bold ${overBudget ? "text-red-500" : "text-orange-500"}`}>{peso(total)}</p>
-              </div>
-            ) : (
-              <p className={`text-lg font-bold ${overBudget ? "text-red-500" : "text-orange-500"}`}>{peso(total)}</p>
-            )}
+            <p className="text-[11px] text-slate-400">{itemCount} item{itemCount !== 1 ? "s" : ""} · {peso(total)}</p>
+            <p className={`text-lg font-bold ${overBudget ? "text-red-500" : "text-orange-500"}`}>
+              {overBudget ? `Over by ${peso(Math.abs(remaining))}` : `${peso(remaining)} left`}
+            </p>
           </div>
           <motion.button
             whileTap={{ scale: 0.96 }}
