@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, ImageOff, Star, Tag } from "lucide-react";
+import { Plus, Minus, ImageOff, Star, Tag, Flame } from "lucide-react";
 import { calcItemDiscount, promoLabel } from "@/lib/promoUtils";
 
 const CATEGORY_STYLES = {
@@ -9,12 +9,12 @@ const CATEGORY_STYLES = {
   "Home Upgrade": { badge: "bg-violet-500 text-white", label: "Home" },
 };
 
-const PROMO_BADGE_BG = {
-  orange: "bg-orange-500",
-  red: "bg-red-500",
-  purple: "bg-violet-500",
-  green: "bg-emerald-500",
-  blue: "bg-blue-500",
+const PROMO_THEME = {
+  orange: { badge: "bg-orange-500", frame: "ring-orange-400", glow: "shadow-[0_0_15px_rgba(249,115,22,0.45)]", gradient: "from-orange-400 to-amber-400", text: "text-orange-600" },
+  red: { badge: "bg-red-500", frame: "ring-red-400", glow: "shadow-[0_0_15px_rgba(239,68,68,0.45)]", gradient: "from-red-500 to-rose-400", text: "text-red-600" },
+  purple: { badge: "bg-violet-500", frame: "ring-violet-400", glow: "shadow-[0_0_15px_rgba(139,92,246,0.45)]", gradient: "from-violet-500 to-purple-400", text: "text-violet-600" },
+  green: { badge: "bg-emerald-500", frame: "ring-emerald-400", glow: "shadow-[0_0_15px_rgba(16,185,129,0.45)]", gradient: "from-emerald-500 to-green-400", text: "text-emerald-600" },
+  blue: { badge: "bg-blue-500", frame: "ring-blue-400", glow: "shadow-[0_0_15px_rgba(59,130,246,0.45)]", gradient: "from-blue-500 to-cyan-400", text: "text-blue-600" },
 };
 
 const peso = (n) => "₱" + n.toLocaleString();
@@ -32,10 +32,13 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
   const stats = fakeStats(item.name);
   const selected = qty > 0;
 
-  // Per-unit discount for display (qty=1)
   const unitDiscount = itemPromo ? calcItemDiscount(item.price, 1, itemPromo) : 0;
   const showDiscountedPrice = unitDiscount > 0;
   const discountedPrice = item.price - unitDiscount;
+
+  const hasPromo = !!itemPromo;
+  const theme = hasPromo ? (PROMO_THEME[itemPromo.color] || PROMO_THEME.orange) : null;
+  const discountPct = showDiscountedPrice && item.price > 0 ? Math.round((unitDiscount / item.price) * 100) : 0;
 
   return (
     <motion.div
@@ -46,39 +49,82 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
       whileTap={{ scale: 0.97 }}
       onClick={onIncrement}
       className={`relative flex cursor-pointer flex-col overflow-hidden bg-white transition ${
-        selected ? "ring-2 ring-orange-500" : "ring-1 ring-slate-200"
+        selected
+          ? "ring-2 ring-orange-500"
+          : hasPromo
+            ? `ring-2 ${theme.frame} ${theme.glow}`
+            : "ring-1 ring-slate-200"
       }`}
     >
+      {/* Animated gradient border bar for promo items */}
+      {hasPromo && (
+        <motion.div
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: index * 0.04 + 0.3, duration: 0.5 }}
+          className={`absolute left-0 right-0 top-0 z-20 h-1 origin-left bg-gradient-to-r ${theme.gradient}`}
+        />
+      )}
+
       {/* Image */}
       <div className="relative aspect-square overflow-hidden bg-slate-50">
-        {!imgError ? (
-          <img
-            src={item.image}
-            alt={item.name}
-            onError={() => setImgError(true)}
-            className="h-full w-full object-cover"
+        {/* Pop-out animation for promo item image */}
+        <motion.div
+          animate={hasPromo ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+          transition={hasPromo ? { duration: 1.8, repeat: Infinity, ease: "easeInOut", delay: index * 0.04 + 0.6 } : {}}
+          className="h-full w-full"
+        >
+          {!imgError ? (
+            <img
+              src={item.image}
+              alt={item.name}
+              onError={() => setImgError(true)}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full flex-col items-center justify-center text-slate-300">
+              <ImageOff className="h-7 w-7" />
+              <span className="mt-1 text-3xl">{item.emoji}</span>
+            </div>
+          )}
+        </motion.div>
+
+        {/* Shimmer sweep overlay for promos */}
+        {hasPromo && (
+          <motion.div
+            initial={{ x: "-100%" }}
+            animate={{ x: "200%" }}
+            transition={{ duration: 1.5, repeat: Infinity, repeatDelay: 2, delay: index * 0.04 + 1, ease: "easeInOut" }}
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-r from-transparent via-white/40 to-transparent"
           />
-        ) : (
-          <div className="flex h-full w-full flex-col items-center justify-center text-slate-300">
-            <ImageOff className="h-7 w-7" />
-            <span className="mt-1 text-3xl">{item.emoji}</span>
-          </div>
         )}
 
         {/* category badge */}
-        <span className={`absolute left-0 top-0 rounded-br-lg px-2 py-0.5 text-[9px] font-bold ${style.badge}`}>
+        <span className={`absolute left-0 top-0 z-10 rounded-br-lg px-2 py-0.5 text-[9px] font-bold ${style.badge}`}>
           {style.label}
         </span>
 
-        {/* promo discount badge */}
-        {itemPromo && (
+        {/* Big animated discount % badge — first-time pop */}
+        {hasPromo && discountPct > 0 && (
+          <motion.div
+            initial={{ scale: 0, rotate: -20 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: "spring", stiffness: 250, damping: 10, delay: index * 0.04 + 0.4 }}
+            className={`absolute right-1 top-1 z-20 flex flex-col items-center justify-center rounded-full ${theme.badge} px-2 py-1 text-white shadow-lg`}
+          >
+            <span className="text-[10px] font-black leading-none">-{discountPct}%</span>
+          </motion.div>
+        )}
+
+        {/* promo discount label badge */}
+        {hasPromo && (
           <motion.div
             initial={{ scale: 0, x: 10 }}
             animate={{ scale: 1, x: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 15 }}
-            className={`absolute left-0 top-7 flex items-center gap-0.5 rounded-br-lg rounded-tr-lg px-2 py-0.5 text-[9px] font-black text-white ${PROMO_BADGE_BG[itemPromo.color] || "bg-orange-500"} shadow`}
+            transition={{ type: "spring", stiffness: 300, damping: 15, delay: index * 0.04 + 0.5 }}
+            className={`absolute left-0 top-7 z-20 flex items-center gap-0.5 rounded-br-lg rounded-tr-lg px-2 py-0.5 text-[9px] font-black text-white ${theme.badge} shadow`}
           >
-            <Tag className="h-2.5 w-2.5" />
+            <Flame className="h-2.5 w-2.5" />
             {promoLabel(itemPromo)}
           </motion.div>
         )}
@@ -91,7 +137,7 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="absolute right-1.5 top-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-black text-white shadow"
+              className="absolute right-1.5 bottom-1.5 z-20 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-black text-white shadow"
             >
               ×{qty}
             </motion.div>
@@ -120,9 +166,29 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
         <div className="mt-1 flex items-center justify-between">
           <div className="flex flex-col">
             {showDiscountedPrice && (
-              <span className="text-[10px] font-medium text-slate-400 line-through">{peso(item.price)}</span>
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="text-[10px] font-medium text-slate-400 line-through"
+              >
+                {peso(item.price)}
+              </motion.span>
             )}
-            <p className="text-base font-bold text-orange-500">{peso(showDiscountedPrice ? discountedPrice : item.price)}</p>
+            <div className="flex items-baseline gap-1">
+              {showDiscountedPrice && (
+                <motion.span
+                  initial={{ scale: 0.5 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 300, damping: 12, delay: index * 0.04 + 0.6 }}
+                  className={`text-[9px] font-black ${theme.text}`}
+                >
+                  NOW
+                </motion.span>
+              )}
+              <p className={`text-base font-bold ${hasPromo ? theme.text : "text-orange-500"}`}>
+                {peso(showDiscountedPrice ? discountedPrice : item.price)}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-1">
             <AnimatePresence>
