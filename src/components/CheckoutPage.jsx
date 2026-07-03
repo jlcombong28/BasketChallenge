@@ -41,7 +41,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, onBac
   return (
     <div className="min-h-screen bg-slate-100 pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
+      <header className="sticky top-0 z-40 mx-auto flex w-full max-w-3xl items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
         <button
           type="button"
           onClick={onBack}
@@ -52,7 +52,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, onBac
         <h1 className="text-base font-bold text-slate-800">Checkout</h1>
       </header>
 
-      <div className="space-y-2 p-3">
+      <div className="mx-auto max-w-3xl space-y-2 p-3">
         {/* Delivery address */}
         <div className="flex items-start gap-3 rounded-lg bg-white p-3">
           <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" />
@@ -186,7 +186,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, onBac
       </div>
 
       {/* Bottom place order bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-between border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+      <div className="fixed bottom-0 left-1/2 z-30 flex w-full max-w-3xl -translate-x-1/2 items-center justify-between border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
         <div>
           <p className="text-[11px] text-slate-400">Total</p>
           {totalDiscount > 0 ? (

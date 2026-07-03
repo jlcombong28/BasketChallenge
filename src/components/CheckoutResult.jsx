@@ -77,7 +77,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
     <div className="min-h-screen bg-slate-100 pb-24">
       <div ref={cardRef} className="bg-slate-100">
         {/* Header — user's basket */}
-        <div className="bg-gradient-to-br from-emerald-500 to-emerald-600 px-5 pt-8 pb-6 text-center text-white">
+        <div className="mx-auto max-w-3xl bg-gradient-to-br from-emerald-500 to-emerald-600 px-5 pt-8 pb-6 text-center text-white">
           <motion.div
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
@@ -104,7 +104,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
           </motion.p>
         </div>
 
-        <div className="space-y-2 p-3">
+        <div className="mx-auto max-w-3xl space-y-2 p-3">
           {/* Total savings */}
           {totalDiscount > 0 && (
             <motion.div
@@ -232,7 +232,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
       </div>
 
       {/* Download button */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+      <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-3xl -translate-x-1/2 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
         <motion.button
           whileTap={{ scale: 0.96 }}
           onClick={handleDownload}

@@ -154,7 +154,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
       />
 
       {/* Sort tabs */}
-      <div className="flex items-center gap-0 border-b border-slate-200 bg-white px-2 text-xs">
+      <div className="mx-auto flex max-w-6xl items-center gap-0 border-b border-slate-200 bg-white px-2 text-xs">
         {SORTS.map(s => (
           <button
             key={s}
@@ -167,7 +167,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
       </div>
 
       {/* Product grid */}
-      <main className="grid grid-cols-2 gap-1.5 p-1.5">
+      <main className="mx-auto grid max-w-6xl grid-cols-2 gap-1.5 p-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
         {filtered.map((item, idx) => (
           <ItemCard
             key={item.id}
@@ -231,7 +231,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
       </AnimatePresence>
 
       {/* Bottom checkout bar */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
+      <div className="fixed bottom-0 left-1/2 z-30 w-full max-w-6xl -translate-x-1/2 border-t border-slate-200 bg-white px-4 py-3 shadow-[0_-2px_10px_rgba(0,0,0,0.05)]">
         {totalDiscount > 0 && (
           <div className="mb-1.5 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-1.5 text-xs">
             <span className="flex items-center gap-1 font-bold text-emerald-600">
