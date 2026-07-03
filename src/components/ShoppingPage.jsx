@@ -11,11 +11,10 @@ const peso = (n) => "₱" + n.toLocaleString();
 
 const SORTS = ["Relevance", "Latest", "Top Sales", "Price"];
 
-export default function ShoppingPage({ name, onExit, onCheckout }) {
+export default function ShoppingPage({ name, onExit, onCheckout, quantities, setQuantities }) {
   const [items, setItems] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [quantities, setQuantities] = useState({});
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("Relevance");
   const [collectedPromo, setCollectedPromo] = useState(null);

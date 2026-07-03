@@ -8,6 +8,7 @@ import CheckoutResult from "@/components/CheckoutResult";
 export default function Home() {
   const [step, setStep] = useState("onboarding");
   const [name, setName] = useState("");
+  const [quantities, setQuantities] = useState({});
   const [selectedItems, setSelectedItems] = useState([]);
   const [promo, setPromo] = useState(null);
   const [itemPromos, setItemPromos] = useState([]);
@@ -16,6 +17,8 @@ export default function Home() {
     return (
       <ShoppingPage
         name={name}
+        quantities={quantities}
+        setQuantities={setQuantities}
         onExit={() => setStep("onboarding")}
         onCheckout={(items, collectedPromo, perItemPromos) => {
           setSelectedItems(items);
