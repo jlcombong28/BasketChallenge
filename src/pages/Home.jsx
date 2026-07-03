@@ -61,7 +61,7 @@ export default function Home() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-orange-50 via-rose-50 to-white flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <QRModal />
       <Onboarding
         name={name}
