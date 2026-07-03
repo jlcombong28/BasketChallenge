@@ -45,7 +45,7 @@ export default function Admin() {
   return (
     <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-30 bg-gradient-to-r from-slate-800 to-slate-900 px-5 py-4 text-white shadow-lg">
-        <div className="mx-auto flex max-w-2xl items-center justify-between">
+        <div className="mx-auto flex max-w-4xl items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500 text-sm font-black">
               44
@@ -61,7 +61,7 @@ export default function Admin() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl px-4 py-5">
+      <main className="mx-auto max-w-4xl px-4 py-5">
         <Tabs defaultValue="items">
           <TabsList className="mb-4 grid w-full grid-cols-3">
             <TabsTrigger value="items" className="flex items-center gap-1.5">

@@ -14,6 +14,10 @@
     "items_json": {
       "type": "string"
     },
+    "duration_seconds": {
+      "type": "number",
+      "default": 0
+    },
     "locked": {
       "type": "boolean",
       "default": true

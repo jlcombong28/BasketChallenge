@@ -7,7 +7,7 @@ import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function CheckoutPage({ name, items, promotion, itemPromos, onBack, onPlaceOrder }) {
+export default function CheckoutPage({ name, items, promotion, itemPromos, startTime, onBack, onPlaceOrder }) {
   const [placing, setPlacing] = useState(false);
 
   const itemPromoMap = useMemo(() => {
@@ -31,6 +31,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, onBac
         total_spent: total,
         item_count: items.length,
         items_json: JSON.stringify(items.map(i => ({ name: i.name, price: i.price, category: i.category, sub: i.sub }))),
+        duration_seconds: startTime ? Math.round((Date.now() - startTime) / 1000) : 0,
         locked: true,
       });
     } catch (e) { /* training sim */ }

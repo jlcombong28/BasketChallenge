@@ -12,6 +12,7 @@ export default function Home() {
   const [selectedItems, setSelectedItems] = useState([]);
   const [promo, setPromo] = useState(null);
   const [itemPromos, setItemPromos] = useState([]);
+  const [startTime, setStartTime] = useState(null);
 
   if (step === "shopping") {
     return (
@@ -37,6 +38,7 @@ export default function Home() {
         items={selectedItems}
         promotion={promo}
         itemPromos={itemPromos}
+        startTime={startTime}
         onBack={() => setStep("shopping")}
         onPlaceOrder={() => setStep("result")}
       />
@@ -66,7 +68,7 @@ export default function Home() {
       <Onboarding
         name={name}
         setName={setName}
-        onStart={() => name.trim() && setStep("shopping")}
+        onStart={() => { if (name.trim()) { setStartTime(Date.now()); setStep("shopping"); } }}
       />
     </div>
   );
