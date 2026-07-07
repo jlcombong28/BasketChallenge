@@ -11,6 +11,7 @@ const peso = (n) => "₱" + n.toLocaleString();
 export default function CheckoutResult({ name, items, promotion, itemPromos }) {
   const [downloading, setDownloading] = useState(false);
   const [imgDataUrls, setImgDataUrls] = useState({});
+  const [failedImgs, setFailedImgs] = useState({});
   const captureRef = useRef(null);
 
   const itemPromoMap = useMemo(() => {
@@ -88,7 +89,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
   }, [displayName]);
 
   const resolvedImg = (item) => imgDataUrls[item.image] || item.image;
-  const allImgsLoaded = items.every(i => !i.image || imgDataUrls[i.image]);
+  const showEmoji = (item) => !item.image || failedImgs[item.image] || (!imgDataUrls[item.image] && !item.emoji);
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24">
@@ -161,14 +162,15 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
                     className="relative overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-100"
                   >
                     <div className="relative aspect-square overflow-hidden bg-slate-100">
-                      {item.emoji && !imgDataUrls[item.image] ? (
+                      {showEmoji(item) ? (
                         <div className="flex h-full w-full items-center justify-center text-3xl">
-                          {item.emoji}
+                          {item.emoji || "📦"}
                         </div>
                       ) : (
                         <img
                           src={resolvedImg(item)}
                           alt={item.name}
+                          onError={() => setFailedImgs(prev => ({ ...prev, [item.image]: true }))}
                           className="h-full w-full object-cover"
                         />
                       )}
@@ -254,7 +256,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
               return (
                 <div key={idx} style={{ background: "#fff", borderRadius: "8px", overflow: "hidden", color: "#1e293b" }}>
                   <div style={{ height: "80px", background: "#f1f5f9", position: "relative", overflow: "hidden" }}>
-                    {src ? (
+                    {src && !failedImgs[item.image] ? (
                       <img src={src} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                     ) : (
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", fontSize: "28px" }}>
