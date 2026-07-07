@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Download, Loader2, Wallet, Package } from "lucide-react";
+import { CheckCircle2, Download, Loader2, Package, ShoppingBasket, Sparkles } from "lucide-react";
 import confetti from "canvas-confetti";
 import html2canvas from "html2canvas";
 import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
@@ -10,7 +10,8 @@ const peso = (n) => "₱" + n.toLocaleString();
 
 export default function CheckoutResult({ name, items, promotion, itemPromos }) {
   const [downloading, setDownloading] = useState(false);
-  const cardRef = useRef(null);
+  const [imgDataUrls, setImgDataUrls] = useState({});
+  const captureRef = useRef(null);
 
   const itemPromoMap = useMemo(() => {
     const m = {};
@@ -26,208 +27,278 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
   const remaining = FUND - total;
   const usedPct = Math.round((total / FUND) * 100);
 
+  const displayName = name || "Shopper";
+
+  // Preload all item images as data URLs (for reliable html2canvas capture)
+  useEffect(() => {
+    let cancelled = false;
+    const uniqueUrls = [...new Set(items.map(i => i.image).filter(Boolean))];
+    Promise.all(uniqueUrls.map(async (url) => {
+      try {
+        const resp = await fetch(url, { mode: "cors" });
+        const blob = await resp.blob();
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result);
+          reader.readAsDataURL(blob);
+        });
+        return [url, dataUrl];
+      } catch (e) {
+        return [url, null];
+      }
+    })).then((pairs) => {
+      if (cancelled) return;
+      const map = {};
+      pairs.forEach(([url, dataUrl]) => { if (dataUrl) map[url] = dataUrl; });
+      setImgDataUrls(map);
+    });
+    return () => { cancelled = true; };
+  }, [items]);
+
   useEffect(() => {
     confetti({
       particleCount: 120, spread: 80, origin: { y: 0.5 },
-      colors: ["#ee4d2d", "#f59e0b", "#10b981", "#f97316"],
+      colors: ["#3b82f6", "#84cc16", "#22c55e", "#a3e635"],
     });
     setTimeout(() => confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 } }), 200);
     setTimeout(() => confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 } }), 400);
   }, []);
 
-  const handleDownload = async () => {
-    if (!cardRef.current) return;
+  const handleDownload = useCallback(async () => {
+    if (!captureRef.current) return;
     setDownloading(true);
     try {
-      // Preload all images as data URLs so html2canvas can render them without CORS issues
-      const imgs = Array.from(cardRef.current.querySelectorAll("img"));
-      await Promise.all(imgs.map(async (img) => {
-        if (img.src.startsWith("data:")) return;
-        try {
-          const resp = await fetch(img.src, { mode: "cors" });
-          const blob = await resp.blob();
-          const dataUrl = await new Promise((resolve) => {
-            const reader = new FileReader();
-            reader.onloadend = () => resolve(reader.result);
-            reader.readAsDataURL(blob);
-          });
-          img.setAttribute("src", dataUrl);
-        } catch (e) { /* skip on failure */ }
-      }));
-
-      const canvas = await html2canvas(cardRef.current, {
-        backgroundColor: "#f1f5f9",
+      // Wait a tick for any pending renders
+      await new Promise(r => setTimeout(r, 100));
+      const canvas = await html2canvas(captureRef.current, {
+        backgroundColor: "#1e3a8a",
         scale: 2,
         useCORS: true,
         allowTaint: true,
+        logging: false,
       });
       const link = document.createElement("a");
-      link.download = `base44-budget-${name.replace(/\s+/g, "-").toLowerCase()}.png`;
+      link.download = `basket-challenge-${displayName.replace(/\s+/g, "-").toLowerCase()}.png`;
       link.href = canvas.toDataURL("image/png");
       link.click();
     } catch (e) {
       /* ignore */
     }
     setDownloading(false);
-  };
+  }, [displayName]);
 
-  const displayName = name || "Shopper";
+  const resolvedImg = (item) => imgDataUrls[item.image] || item.image;
+  const allImgsLoaded = items.every(i => !i.image || imgDataUrls[i.image]);
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24">
-      <div ref={cardRef} className="bg-slate-100">
-        {/* Header — user's basket */}
-        <div className="mx-auto max-w-3xl bg-gradient-to-br from-emerald-500 to-emerald-600 px-5 pt-8 pb-6 text-center text-white">
+      {/* ===== LIVE ANIMATED SCREEN ===== */}
+      <div className="bg-slate-100">
+        {/* Header — branded blue with lime accents */}
+        <div className="relative overflow-hidden bg-gradient-to-br from-blue-600 to-blue-800 px-5 pt-8 pb-6 text-center text-white">
           <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
+            initial={{ scale: 0, rotate: -10 }}
+            animate={{ scale: 1, rotate: 0 }}
             transition={{ type: "spring", stiffness: 200, damping: 12 }}
-            className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-white/20 backdrop-blur"
+            className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-lime-400 shadow-[0_0_20px_rgba(163,230,53,0.6)]"
           >
-            <CheckCircle2 className="h-9 w-9 text-white" />
+            <ShoppingBasket className="h-9 w-9 text-blue-900" />
           </motion.div>
+          <motion.p
+            initial={{ opacity: 0, y: -5 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300"
+          >
+            Basket Shopping Challenge
+          </motion.p>
           <motion.h1
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-xl font-black uppercase"
+            className="mt-1 text-2xl font-black uppercase"
           >
-            {displayName}'s Shopping Basket
+            {displayName}
           </motion.h1>
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
-            className="mt-1 text-sm text-emerald-50"
+            className="mt-1 text-sm text-blue-100"
           >
-            {items.length} item{items.length !== 1 ? "s" : ""} · Total Spent {peso(total)}
+            {items.length} item{items.length !== 1 ? "s" : ""} in basket · {peso(total)} spent
           </motion.p>
+
+          {/* Decorative sparkles */}
+          <motion.div
+            animate={{ opacity: [0.3, 1, 0.3] }}
+            transition={{ repeat: Infinity, duration: 2 }}
+            className="absolute right-4 top-4"
+          >
+            <Sparkles className="h-4 w-4 text-lime-300" />
+          </motion.div>
         </div>
 
-        <div className="mx-auto max-w-3xl space-y-2 p-3">
-          {/* Total savings */}
-          {totalDiscount > 0 && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4 }}
-              className="flex items-center gap-3 rounded-lg bg-gradient-to-r from-emerald-50 to-green-50 p-3 ring-1 ring-emerald-200"
-            >
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white text-sm font-black">
-                ₱
-              </div>
-              <div className="flex-1">
-                <p className="text-sm font-bold text-emerald-700">You saved {peso(totalDiscount)}!</p>
-                <p className="text-xs text-emerald-600">
-                  {itemDiscount > 0 && cartDiscount > 0 ? "Item promos + cart voucher" : itemDiscount > 0 ? "Per-item promotions" : promoLabel(promotion)}
-                </p>
-              </div>
-            </motion.div>
-          )}
-
-          {/* Budget breakdown */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.45 }}
-            className="rounded-lg bg-white p-4"
-          >
-            <div className="mb-2 flex items-center gap-2">
-              <Wallet className="h-4 w-4 text-orange-500" />
-              <p className="text-sm font-bold text-slate-700">Budget Breakdown</p>
-            </div>
-            <div className="space-y-1.5 text-sm">
-              <div className="flex justify-between text-slate-500">
-                <span>Total Budget</span>
-                <span className="font-medium text-slate-700">{peso(FUND)}</span>
-              </div>
-              {totalDiscount > 0 && (
-                <>
-                  <div className="flex justify-between text-slate-500">
-                    <span>Subtotal</span>
-                    <span className="text-slate-400 line-through">{peso(subtotal)}</span>
-                  </div>
-                  {itemDiscount > 0 && (
-                    <div className="flex justify-between text-orange-600">
-                      <span className="flex items-center gap-1"><Package className="h-3.5 w-3.5" /> Item Discounts</span>
-                      <span className="font-bold">−{peso(itemDiscount)}</span>
-                    </div>
-                  )}
-                  {cartDiscount > 0 && (
-                    <div className="flex justify-between text-emerald-600">
-                      <span>Cart Voucher</span>
-                      <span className="font-bold">−{peso(cartDiscount)}</span>
-                    </div>
-                  )}
-                </>
-              )}
-              <div className="flex justify-between text-slate-500">
-                <span>Amount Spent</span>
-                <span className="font-bold text-orange-500">{peso(total)}</span>
-              </div>
-              <div className="flex justify-between border-t border-slate-100 pt-1.5 font-bold text-slate-800">
-                <span>Remaining Balance</span>
-                <span className="text-emerald-500">{peso(remaining)}</span>
-              </div>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-              <div
-                className="h-full rounded-full bg-orange-500"
-                style={{ width: `${Math.min(usedPct, 100)}%` }}
-              />
-            </div>
-            <p className="mt-1 text-right text-[10px] text-slate-400">{usedPct}% of budget used</p>
-          </motion.div>
-
-          {/* Items purchased */}
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-            className="rounded-lg bg-white p-4"
-          >
-            <p className="mb-2 text-sm font-bold text-slate-700">
-              Items Purchased ({items.length})
-            </p>
-            <div className="space-y-2">
+        {/* Basket visualization — items dropping in */}
+        <div className="bg-gradient-to-b from-blue-50 to-slate-100 px-3 py-4">
+          <div className="relative mx-auto max-w-3xl">
+            {/* Items grid — animated drop-in */}
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
               {items.map((item, idx) => {
                 const promo = itemPromoMap[item.id];
                 const unitDiscount = promo ? calcAllItemDiscounts([item], itemPromoMap) : 0;
                 return (
-                  <div
+                  <motion.div
                     key={idx}
-                    className="flex gap-3 border-b border-slate-100 pb-2 last:border-0"
+                    initial={{ opacity: 0, y: -60, rotate: -15 }}
+                    animate={{ opacity: 1, y: 0, rotate: 0 }}
+                    transition={{
+                      delay: 0.4 + idx * 0.12,
+                      type: "spring",
+                      stiffness: 180,
+                      damping: 12,
+                    }}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    className="relative overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-slate-100"
                   >
-                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-slate-100">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        crossOrigin="anonymous"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="line-clamp-2 text-sm font-medium text-slate-700">{item.name}</p>
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] text-slate-400">{item.category}</span>
-                        {promo && (
-                          <span className="flex items-center gap-0.5 rounded bg-orange-100 px-1.5 py-0.5 text-[9px] font-bold text-orange-600">
-                            <Package className="h-2.5 w-2.5" /> {promoLabel(promo)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      {unitDiscount > 0 && (
-                        <p className="text-[9px] text-slate-400 line-through">{peso(item.price)}</p>
+                    <div className="relative aspect-square overflow-hidden bg-slate-100">
+                      {item.emoji && !imgDataUrls[item.image] ? (
+                        <div className="flex h-full w-full items-center justify-center text-3xl">
+                          {item.emoji}
+                        </div>
+                      ) : (
+                        <img
+                          src={resolvedImg(item)}
+                          alt={item.name}
+                          className="h-full w-full object-cover"
+                        />
                       )}
-                      <p className="text-sm font-bold text-orange-500">{peso(item.price - unitDiscount)}</p>
+                      {promo && (
+                        <span className="absolute left-0 top-0 bg-lime-400 px-1.5 py-0.5 text-[8px] font-black text-blue-900">
+                          {promoLabel(promo)}
+                        </span>
+                      )}
                     </div>
-                  </div>
+                    <div className="p-1.5">
+                      <p className="line-clamp-2 text-[9px] font-semibold leading-tight text-slate-600 min-h-[1.6rem]">
+                        {item.name}
+                      </p>
+                      <p className="mt-0.5 text-[10px] font-black text-blue-600">
+                        {peso(item.price - unitDiscount)}
+                      </p>
+                    </div>
+                  </motion.div>
                 );
               })}
             </div>
-          </motion.div>
+
+            {/* Summary bar */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.4 + items.length * 0.12 + 0.2 }}
+              className="mt-4 rounded-xl bg-blue-700 p-4 text-white shadow-lg"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] uppercase tracking-wide text-blue-200">Total Spent</p>
+                  <p className="text-2xl font-black text-lime-300">{peso(total)}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] uppercase tracking-wide text-blue-200">Remaining</p>
+                  <p className="text-xl font-black">{peso(remaining)}</p>
+                </div>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-blue-900">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(usedPct, 100)}%` }}
+                  transition={{ delay: 0.4 + items.length * 0.12 + 0.4, duration: 0.6 }}
+                  className="h-full rounded-full bg-lime-400"
+                />
+              </div>
+              <p className="mt-1 text-right text-[10px] text-blue-200">{usedPct}% of {peso(FUND)} budget</p>
+            </motion.div>
+          </div>
+        </div>
+      </div>
+
+      {/* ===== HIDDEN CAPTURE CARD (for download) ===== */}
+      <div
+        style={{ position: "fixed", left: "-9999px", top: 0, width: "480px" }}
+        aria-hidden="true"
+      >
+        <div
+          ref={captureRef}
+          className="bg-gradient-to-br from-blue-600 to-blue-800 text-white"
+          style={{ width: "480px", padding: "24px" }}
+        >
+          {/* Header */}
+          <div style={{ textAlign: "center", marginBottom: "16px" }}>
+            <p style={{ fontSize: "10px", fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: "#bef264" }}>
+              Basket Shopping Challenge
+            </p>
+            <p style={{ fontSize: "28px", fontWeight: 900, textTransform: "uppercase", marginTop: "4px", lineHeight: 1.1 }}>
+              {displayName}
+            </p>
+            <p style={{ fontSize: "12px", color: "#bfdbfe", marginTop: "4px" }}>
+              {items.length} item{items.length !== 1 ? "s" : ""} in basket
+            </p>
+          </div>
+
+          {/* Items grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px", marginBottom: "16px" }}>
+            {items.map((item, idx) => {
+              const promo = itemPromoMap[item.id];
+              const unitDiscount = promo ? calcAllItemDiscounts([item], itemPromoMap) : 0;
+              const src = imgDataUrls[item.image] || item.image;
+              return (
+                <div key={idx} style={{ background: "#fff", borderRadius: "8px", overflow: "hidden", color: "#1e293b" }}>
+                  <div style={{ height: "80px", background: "#f1f5f9", position: "relative", overflow: "hidden" }}>
+                    {src ? (
+                      <img src={src} alt={item.name} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                    ) : (
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", fontSize: "28px" }}>
+                        {item.emoji || "📦"}
+                      </div>
+                    )}
+                    {promo && (
+                      <span style={{ position: "absolute", left: 0, top: 0, background: "#a3e635", fontSize: "8px", fontWeight: 900, color: "#1e3a8a", padding: "2px 4px" }}>
+                        {promoLabel(promo)}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ padding: "4px" }}>
+                    <p style={{ fontSize: "9px", fontWeight: 600, lineHeight: 1.2, color: "#475569", minHeight: "22px", overflow: "hidden" }}>
+                      {item.name}
+                    </p>
+                    <p style={{ fontSize: "11px", fontWeight: 900, color: "#2563eb", marginTop: "2px" }}>
+                      {peso(item.price - unitDiscount)}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Summary */}
+          <div style={{ background: "rgba(255,255,255,0.1)", borderRadius: "8px", padding: "12px" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <div>
+                <p style={{ fontSize: "9px", textTransform: "uppercase", letterSpacing: "0.1em", color: "#bfdbfe" }}>Total Spent</p>
+                <p style={{ fontSize: "24px", fontWeight: 900, color: "#bef264" }}>{peso(total)}</p>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <p style={{ fontSize: "9px", textTransform: "uppercase", letterSpacing: "0.1em", color: "#bfdbfe" }}>Remaining</p>
+                <p style={{ fontSize: "18px", fontWeight: 900 }}>{peso(remaining)}</p>
+              </div>
+            </div>
+            <div style={{ height: "8px", background: "#1e3a8a", borderRadius: "999px", overflow: "hidden" }}>
+              <div style={{ width: `${Math.min(usedPct, 100)}%`, height: "100%", background: "#a3e635" }} />
+            </div>
+            <p style={{ fontSize: "9px", textAlign: "right", color: "#bfdbfe", marginTop: "4px" }}>
+              {usedPct}% of {peso(FUND)} budget used
+            </p>
+          </div>
         </div>
       </div>
 
@@ -237,10 +308,10 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
           whileTap={{ scale: 0.96 }}
           onClick={handleDownload}
           disabled={downloading}
-          className="flex w-full items-center justify-center gap-2 rounded-md bg-orange-500 py-3 text-sm font-bold text-white shadow disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-3 text-sm font-bold text-white shadow-lg disabled:opacity-50"
         >
           {downloading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-          {downloading ? "Saving..." : "Download Results"}
+          {downloading ? "Saving..." : "Download Basket Image"}
         </motion.button>
       </div>
     </div>
