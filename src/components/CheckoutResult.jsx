@@ -4,6 +4,8 @@ import { CheckCircle2, Download, Loader2, Package, ShoppingBasket, Sparkles } fr
 import confetti from "canvas-confetti";
 import html2canvas from "html2canvas";
 import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
+import { playVictorySound } from "@/lib/playVictorySound";
+import VictoryToast from "@/components/VictoryToast";
 
 const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
@@ -12,6 +14,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
   const [downloading, setDownloading] = useState(false);
   const [imgDataUrls, setImgDataUrls] = useState({});
   const [failedImgs, setFailedImgs] = useState({});
+  const [showVictory, setShowVictory] = useState(true);
   const captureRef = useRef(null);
 
   const itemPromoMap = useMemo(() => {
@@ -63,6 +66,9 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
     });
     setTimeout(() => confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 } }), 200);
     setTimeout(() => confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 } }), 400);
+    playVictorySound();
+    const hideTimer = setTimeout(() => setShowVictory(false), 3200);
+    return () => clearTimeout(hideTimer);
   }, []);
 
   const handleDownload = useCallback(async () => {
@@ -93,6 +99,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
 
   return (
     <div className="min-h-screen bg-slate-100 pb-24">
+      <VictoryToast show={showVictory} />
       {/* ===== LIVE ANIMATED SCREEN ===== */}
       <div className="bg-slate-100">
         {/* Header — branded blue with lime accents */}
