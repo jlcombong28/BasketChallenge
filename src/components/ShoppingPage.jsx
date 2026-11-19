@@ -1,8 +1,9 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket, AlertTriangle, X, Lock } from "lucide-react";
+import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket, AlertTriangle, X, Lock, Home } from "lucide-react";
 import ItemCard from "@/components/ItemCard";
 import PromoBanner from "@/components/PromoBanner";
+import CartDrawer from "@/components/CartDrawer";
 import { base44 } from "@/api/base44Client";
 import { calcDiscount, calcAllItemDiscounts, calcItemDiscount, promoLabel } from "@/lib/promoUtils";
 
@@ -18,6 +19,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
   const [sort, setSort] = useState("Relevance");
   const [collectedPromo, setCollectedPromo] = useState(null);
   const [dismissedOver, setDismissedOver] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -113,6 +115,24 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
     if (next <= 0) delete copy[id]; else copy[id] = next;
     return copy;
   });
+  const removeItem = (id) => setQuantities(q => {
+    const copy = { ...q };
+    delete copy[id];
+    return copy;
+  });
+
+  // Cart lines for the review drawer
+  const cartLines = useMemo(
+    () => items.filter(i => (quantities[i.id] || 0) > 0).map(i => ({ item: i, qty: quantities[i.id] })),
+    [items, quantities]
+  );
+
+  const canCheckout = selectedItems.length > 0 && !overBudget;
+  const goCheckout = () => {
+    if (!canCheckout) return;
+    setCartOpen(false);
+    onCheckout(selectedItems, collectedPromo, itemPromos);
+  };
 
   if (loading) {
     return (
@@ -123,7 +143,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-20">
+    <div className="min-h-screen bg-slate-100 pb-40">
       {/* Shopee-style header */}
       <header className="sticky top-0 z-30 bg-orange-500 px-4 pt-4 pb-3 text-white shadow-md">
         <div className="flex items-center gap-2">
@@ -139,14 +159,14 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
           <button onClick={onExit} className="flex items-center gap-1 text-xs font-medium text-white/90">
             <LogOut className="h-4 w-4" />
           </button>
-          <div className="relative">
+          <button onClick={() => setCartOpen(true)} className="relative" aria-label="Review basket">
             <ShoppingCart className="h-5 w-5" />
             {itemCount > 0 && (
               <span className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-orange-500">
                 {itemCount}
               </span>
             )}
-          </div>
+          </button>
         </div>
 
         <p className="mt-2 text-sm font-medium">Hi, {name}! 👋 Welcome to Basket Mall</p>
@@ -221,6 +241,17 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
           />
         ))}
       </main>
+
+      {/* Back to home */}
+      <div className="mx-auto max-w-6xl px-3 pb-4 pt-2">
+        <motion.button
+          whileTap={{ scale: 0.97 }}
+          onClick={onExit}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-orange-500 bg-white py-3 text-sm font-bold text-orange-500 shadow-sm"
+        >
+          <Home className="h-4 w-4" /> Back to Home
+        </motion.button>
+      </div>
 
       {/* Over-budget popup reminder */}
       <AnimatePresence>
@@ -298,6 +329,24 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
           </motion.button>
         </div>
       </div>
+
+      {/* Basket review drawer */}
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        lines={cartLines}
+        itemPromoMap={itemPromoMap}
+        onIncrement={increment}
+        onDecrement={decrement}
+        onRemove={removeItem}
+        subtotal={subtotal}
+        total={total}
+        totalDiscount={totalDiscount}
+        remaining={remaining}
+        overBudget={overBudget}
+        itemCount={itemCount}
+        onCheckout={goCheckout}
+      />
     </div>
   );
 }
