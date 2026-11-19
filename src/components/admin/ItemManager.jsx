@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Loader2, ImageOff } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import ItemEditDialog from "@/components/admin/ItemEditDialog";
+import BulkItemTable from "@/components/admin/BulkItemTable";
 
 const peso = (n) => "₱" + n.toLocaleString();
 
@@ -53,6 +54,14 @@ export default function ItemManager() {
         </motion.button>
       </div>
 
+      <BulkItemTable
+        startSortOrder={items.reduce((m, i) => Math.max(m, i.sort_order || 0), 0)}
+        onSaved={load}
+      />
+
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">
+        Current Items
+      </p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {items.map((item, idx) => (
           <motion.div
