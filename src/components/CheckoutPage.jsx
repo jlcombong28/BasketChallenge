@@ -58,7 +58,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, start
           <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-orange-500" />
           <div>
             <p className="text-sm font-bold text-slate-800">Delivery Address</p>
-            <p className="text-xs text-slate-500">{name} · Base 44 Training Center</p>
+            <p className="text-xs text-slate-500">{name} · Basket Mall</p>
             <p className="text-xs text-slate-400">2nd Floor, Workshop Room · Metro Manila</p>
           </div>
         </div>

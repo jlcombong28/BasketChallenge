@@ -66,7 +66,7 @@ export default function QRModal() {
                 <ScanLine className="h-5 w-5 text-orange-500" />
               </motion.div>
               <h3 className="mb-1 text-xl font-black text-slate-800">My QR Pass</h3>
-              <p className="mb-4 text-xs text-slate-400">Base 44 · Session Guest</p>
+              <p className="mb-4 text-xs text-slate-400">Basket Shopping Challenge · Session Guest</p>
               <div className="relative mx-auto mb-4 w-fit rounded-2xl bg-white p-3 shadow-inner ring-1 ring-orange-100">
                 <img
                   src={QR_SRC}

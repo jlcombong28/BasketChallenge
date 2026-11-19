@@ -121,7 +121,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
           </div>
         </div>
 
-        <p className="mt-2 text-sm font-medium">Hi, {name}! 👋 Welcome to Base 44 Mall</p>
+        <p className="mt-2 text-sm font-medium">Hi, {name}! 👋 Welcome to Basket Mall</p>
 
         {/* Remaining budget — prominent */}
         <div className="mt-2 rounded-lg bg-white/15 px-3 py-2 backdrop-blur">

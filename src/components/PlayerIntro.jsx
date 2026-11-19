@@ -23,7 +23,7 @@ export default function PlayerIntro({ name, setName, onNext, budget = 5000, onSe
         onClick={tapBrand}
         className="absolute left-5 top-4 z-20 select-none text-xs font-semibold tracking-wide text-black"
       >
-        Basket Shopping Challenge 2026
+        Basket Shopping Challenge
       </div>
       <div className="absolute bottom-4 left-5 z-20 text-[10px] font-medium text-black/70">
         Private &amp; Confidential
@@ -46,10 +46,10 @@ export default function PlayerIntro({ name, setName, onNext, budget = 5000, onSe
         </motion.div>
 
         <h2 className="text-center text-2xl font-black leading-tight text-white">
-          Ready for Your ₱{(budget / 1000).toLocaleString()}K Shopping Mission?
+          Ready for Your Shopping Mission?
         </h2>
         <p className="mt-2 text-center text-sm text-white/80">
-          Enter your name and prepare to build the best basket without exceeding your budget.
+          You have <span className="font-black text-white">{peso(budget)}</span> to build the best basket without going over.
         </p>
 
         <div className="mt-6">

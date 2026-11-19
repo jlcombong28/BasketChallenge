@@ -110,7 +110,7 @@ export default function CinematicIntro({ onComplete, budget = 5000 }) {
           </motion.div>
         </motion.div>
 
-        {/* ₱5,000 budget card dropping */}
+        {/* budget card dropping */}
         <motion.div
           initial={{ y: -350, opacity: 0, scale: 0.7 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}

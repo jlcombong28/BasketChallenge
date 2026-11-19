@@ -36,7 +36,7 @@ export default function MissionBriefing({ name, onStart, budget = 5000, onSecret
         onClick={tapBrand}
         className="absolute left-5 top-4 z-20 select-none text-xs font-semibold tracking-wide text-black"
       >
-        Basket Shopping Challenge 2026
+        Basket Shopping Challenge
       </div>
       <div className="absolute bottom-4 left-5 z-20 text-[10px] font-medium text-black/70">
         Private &amp; Confidential

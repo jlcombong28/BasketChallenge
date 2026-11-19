@@ -55,7 +55,7 @@ export default function Admin() {
             </div>
             <div>
               <h1 className="text-lg font-black leading-none">Admin Panel</h1>
-              <p className="text-[11px] text-slate-400">Base 44 · Budol Challenge</p>
+              <p className="text-[11px] text-slate-400">Basket Shopping Challenge</p>
             </div>
           </div>
           <Link to="/" className="flex items-center gap-1 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold">
