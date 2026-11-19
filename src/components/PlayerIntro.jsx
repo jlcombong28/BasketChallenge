@@ -3,10 +3,14 @@ import { motion } from "framer-motion";
 import { ShoppingBasket, ArrowRight } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import BgFloaters from "@/components/BgFloaters";
+import useSecretTaps from "@/lib/useSecretTaps";
+import { peso } from "@/lib/budget";
 
 const BLUE = "#4A9AF4";
 
-export default function PlayerIntro({ name, setName, onNext }) {
+export default function PlayerIntro({ name, setName, onNext, budget = 5000, onSecretTap }) {
+  const tapBrand = useSecretTaps(5, onSecretTap);
+
   return (
     <div
       className="relative flex min-h-screen items-center justify-center overflow-hidden px-6"
@@ -15,7 +19,10 @@ export default function PlayerIntro({ name, setName, onNext }) {
       <BgFloaters opacity={0.4} />
 
       {/* Branding */}
-      <div className="absolute left-5 top-4 z-20 text-xs font-semibold tracking-wide text-black">
+      <div
+        onClick={tapBrand}
+        className="absolute left-5 top-4 z-20 select-none text-xs font-semibold tracking-wide text-black"
+      >
         Basket Shopping Challenge 2026
       </div>
       <div className="absolute bottom-4 left-5 z-20 text-[10px] font-medium text-black/70">
@@ -39,7 +46,7 @@ export default function PlayerIntro({ name, setName, onNext }) {
         </motion.div>
 
         <h2 className="text-center text-2xl font-black leading-tight text-white">
-          Ready for Your ₱5K Shopping Mission?
+          Ready for Your ₱{(budget / 1000).toLocaleString()}K Shopping Mission?
         </h2>
         <p className="mt-2 text-center text-sm text-white/80">
           Enter your name and prepare to build the best basket without exceeding your budget.
@@ -75,7 +82,7 @@ export default function PlayerIntro({ name, setName, onNext }) {
         </motion.button>
 
         <p className="mt-4 text-center text-xs font-medium text-white/70">
-          🛒 Budget: ₱5,000 • Choose only what fits your basket
+          🛒 Budget: {peso(budget)} • Choose only what fits your basket
         </p>
       </motion.div>
     </div>

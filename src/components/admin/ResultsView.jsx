@@ -4,7 +4,6 @@ import { Users, TrendingUp, CheckCircle2, Loader2, Radio, Trash2, Clock, Trophy,
 import { base44 } from "@/api/base44Client";
 
 const peso = (n) => "₱" + n.toLocaleString();
-const FUND = 5000;
 
 function fmtDuration(sec) {
   if (!sec || sec < 0) return "—";
@@ -48,7 +47,7 @@ function ItemRankRow({ rank, name, count, pct, isTop }) {
   );
 }
 
-export default function ResultsView() {
+export default function ResultsView({ budget = 5000 }) {
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState("overview");
@@ -83,12 +82,12 @@ export default function ResultsView() {
   const stats = useMemo(() => {
     const count = results.length;
     const avgSpend = count ? Math.round(results.reduce((s, r) => s + (r.total_spent || 0), 0) / count) : 0;
-    const underBudget = results.filter((r) => (r.total_spent || 0) <= FUND).length;
+    const underBudget = results.filter((r) => (r.total_spent || 0) <= budget).length;
     const durations = results.map((r) => r.duration_seconds || 0).filter((d) => d > 0);
     const avgDuration = durations.length ? Math.round(durations.reduce((s, d) => s + d, 0) / durations.length) : 0;
     const inBudgetPct = count ? Math.round((underBudget / count) * 100) : 0;
     return { count, avgSpend, underBudget, avgDuration, inBudgetPct };
-  }, [results]);
+  }, [results, budget]);
 
   const itemStats = useMemo(() => {
     const map = {};
@@ -161,7 +160,7 @@ export default function ResultsView() {
             <StatCard icon={<Users className="h-4 w-4 text-white" />} label="Total Players" value={stats.count}
               color="bg-blue-500 text-white" />
             <StatCard icon={<TrendingUp className="h-4 w-4 text-white" />} label="Avg Spent" value={peso(stats.avgSpend)}
-              sub={`of ${peso(FUND)} budget`} color="bg-orange-500 text-white" />
+              sub={`of ${peso(budget)} budget`} color="bg-orange-500 text-white" />
             <StatCard icon={<Clock className="h-4 w-4 text-white" />} label="Avg Time" value={fmtDuration(stats.avgDuration)}
               color="bg-violet-500 text-white" />
             <StatCard icon={<CheckCircle2 className="h-4 w-4 text-white" />} label="In Budget" value={`${stats.inBudgetPct}%`}
@@ -209,7 +208,7 @@ export default function ResultsView() {
               const items = (() => {
                 try { return JSON.parse(r.items_json || "[]"); } catch { return []; }
               })();
-              const inBudget = (r.total_spent || 0) <= FUND;
+              const inBudget = (r.total_spent || 0) <= budget;
               const expanded = expandedId === r.id;
               return (
                 <motion.div

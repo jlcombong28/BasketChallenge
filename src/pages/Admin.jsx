@@ -3,12 +3,15 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { base44 } from "@/api/base44Client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ShieldAlert, ArrowLeft, Loader2, Package, BarChart3, Ticket } from "lucide-react";
+import { ShieldAlert, ArrowLeft, Loader2, Package, BarChart3, Ticket, Wallet } from "lucide-react";
 import ItemManager from "@/components/admin/ItemManager";
 import ResultsView from "@/components/admin/ResultsView";
 import PromotionManager from "@/components/admin/PromotionManager";
+import BudgetManager from "@/components/admin/BudgetManager";
+import { useBudget } from "@/lib/budget";
 
 export default function Admin() {
+  const { budget, reload } = useBudget();
   const [user, setUser] = useState(null);
   const [checking, setChecking] = useState(true);
 
@@ -63,7 +66,10 @@ export default function Admin() {
 
       <main className="mx-auto max-w-4xl px-4 py-5">
         <Tabs defaultValue="items">
-          <TabsList className="mb-4 grid w-full grid-cols-3">
+          <TabsList className="mb-4 grid w-full grid-cols-4">
+            <TabsTrigger value="budget" className="flex items-center gap-1.5">
+              <Wallet className="h-4 w-4" /> Budget
+            </TabsTrigger>
             <TabsTrigger value="items" className="flex items-center gap-1.5">
               <Package className="h-4 w-4" /> Items
             </TabsTrigger>
@@ -74,6 +80,9 @@ export default function Admin() {
               <BarChart3 className="h-4 w-4" /> Results
             </TabsTrigger>
           </TabsList>
+          <TabsContent value="budget">
+            <BudgetManager budget={budget} onSaved={reload} />
+          </TabsContent>
           <TabsContent value="items">
             <ItemManager />
           </TabsContent>
@@ -81,7 +90,7 @@ export default function Admin() {
             <PromotionManager />
           </TabsContent>
           <TabsContent value="results">
-            <ResultsView />
+            <ResultsView budget={budget} />
           </TabsContent>
         </Tabs>
       </main>

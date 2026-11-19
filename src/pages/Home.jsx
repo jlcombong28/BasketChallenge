@@ -4,8 +4,12 @@ import Onboarding from "@/components/Onboarding";
 import ShoppingPage from "@/components/ShoppingPage";
 import CheckoutPage from "@/components/CheckoutPage";
 import CheckoutResult from "@/components/CheckoutResult";
+import AdminPortal from "@/components/AdminPortal";
+import { useBudget } from "@/lib/budget";
 
 export default function Home() {
+  const { budget, reload } = useBudget();
+  const [adminOpen, setAdminOpen] = useState(false);
   const [step, setStep] = useState("onboarding");
   const [name, setName] = useState("");
   const [quantities, setQuantities] = useState({});
@@ -18,6 +22,7 @@ export default function Home() {
     return (
       <ShoppingPage
         name={name}
+        budget={budget}
         quantities={quantities}
         setQuantities={setQuantities}
         onExit={() => setStep("onboarding")}
@@ -35,6 +40,7 @@ export default function Home() {
     return (
       <CheckoutPage
         name={name}
+        budget={budget}
         items={selectedItems}
         promotion={promo}
         itemPromos={itemPromos}
@@ -49,6 +55,7 @@ export default function Home() {
     return (
       <CheckoutResult
         name={name}
+        budget={budget}
         items={selectedItems}
         promotion={promo}
         itemPromos={itemPromos}
@@ -68,8 +75,17 @@ export default function Home() {
       <Onboarding
         name={name}
         setName={setName}
+        budget={budget}
+        onSecretTap={() => setAdminOpen(true)}
         onStart={() => { if (name.trim()) { setStartTime(Date.now()); setStep("shopping"); } }}
       />
+      {adminOpen && (
+        <AdminPortal
+          budget={budget}
+          onClose={() => setAdminOpen(false)}
+          onBudgetChange={() => reload()}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { motion } from "framer-motion";
 import { ShoppingBasket, SkipForward, Sparkles } from "lucide-react";
+import { peso } from "@/lib/budget";
 
 const BLUE = "#4A9AF4";
 const LIME = "#5AFE03";
@@ -16,7 +17,7 @@ const FLOATERS = [
   { emoji: "🧹", x: "88%", y: "45%", dur: 4.2, delay: 0.3 },
 ];
 
-export default function CinematicIntro({ onComplete }) {
+export default function CinematicIntro({ onComplete, budget = 5000 }) {
   useEffect(() => {
     const timer = setTimeout(onComplete, 5500);
     return () => clearTimeout(timer);
@@ -123,7 +124,7 @@ export default function CinematicIntro({ onComplete }) {
             style={{ boxShadow: `0 0 0 3px ${LIME}, 0 0 25px ${LIME}66, 0 8px 30px rgba(0,0,0,0.2)` }}
           >
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Budget</p>
-            <p className="text-3xl font-black" style={{ color: BLUE }}>₱5,000</p>
+            <p className="text-3xl font-black" style={{ color: BLUE }}>{peso(budget)}</p>
           </motion.div>
         </motion.div>
       </motion.div>
@@ -144,7 +145,7 @@ export default function CinematicIntro({ onComplete }) {
           transition={{ delay: 3.8, duration: 0.6 }}
           className="mt-2 text-lg font-semibold text-white/90 drop-shadow sm:text-xl"
         >
-          You have ₱5,000. Choose wisely.
+          You have {peso(budget)}. Choose wisely.
         </motion.p>
       </div>
 

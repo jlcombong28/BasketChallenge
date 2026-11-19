@@ -7,10 +7,9 @@ import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils
 import { playVictorySound } from "@/lib/playVictorySound";
 import VictoryToast from "@/components/VictoryToast";
 
-const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function CheckoutResult({ name, items, promotion, itemPromos }) {
+export default function CheckoutResult({ name, items, promotion, itemPromos, budget = 5000 }) {
   const [downloading, setDownloading] = useState(false);
   const [imgDataUrls, setImgDataUrls] = useState({});
   const [failedImgs, setFailedImgs] = useState({});
@@ -28,8 +27,8 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
   const cartDiscount = promotion ? calcDiscount(subtotal, promotion, items) : 0;
   const totalDiscount = itemDiscount + cartDiscount;
   const total = subtotal - totalDiscount;
-  const remaining = FUND - total;
-  const usedPct = Math.round((total / FUND) * 100);
+  const remaining = budget - total;
+  const usedPct = Math.round((total / budget) * 100);
 
   const displayName = name || "Shopper";
 
@@ -225,7 +224,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
                   className="h-full rounded-full bg-lime-400"
                 />
               </div>
-              <p className="mt-1 text-right text-[10px] text-blue-200">{usedPct}% of {peso(FUND)} budget</p>
+              <p className="mt-1 text-right text-[10px] text-blue-200">{usedPct}% of {peso(budget)} budget</p>
             </motion.div>
           </div>
         </div>
@@ -305,7 +304,7 @@ export default function CheckoutResult({ name, items, promotion, itemPromos }) {
               <div style={{ width: `${Math.min(usedPct, 100)}%`, height: "100%", background: "#a3e635" }} />
             </div>
             <p style={{ fontSize: "9px", textAlign: "right", color: "#bfdbfe", marginTop: "4px" }}>
-              {usedPct}% of {peso(FUND)} budget used
+              {usedPct}% of {peso(budget)} budget used
             </p>
           </div>
         </div>

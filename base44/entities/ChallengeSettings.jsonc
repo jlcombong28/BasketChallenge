@@ -1,0 +1,14 @@
+{
+  "name": "ChallengeSettings",
+  "type": "object",
+  "properties": {
+    "budget": {
+      "type": "number",
+      "default": 5000,
+      "description": "The starting budget amount for every player."
+    }
+  },
+  "required": [
+    "budget"
+  ]
+}

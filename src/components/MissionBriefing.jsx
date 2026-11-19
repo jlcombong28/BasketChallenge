@@ -2,12 +2,14 @@ import React from "react";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import BgFloaters from "@/components/BgFloaters";
+import useSecretTaps from "@/lib/useSecretTaps";
+import { peso } from "@/lib/budget";
 
 const BLUE = "#4A9AF4";
 const LIME = "#5AFE03";
 
-const NARRATION = [
-  "You are entering the store with only ₱5,000.",
+const buildNarration = (budget) => [
+  `You are entering the store with only ${peso(budget)}.`,
   "Every item has a price, but not every item can fit your budget.",
   "Choose the products you value most and keep an eye on your remaining balance.",
 ];
@@ -18,7 +20,10 @@ const INSTRUCTIONS = [
   { emoji: "✅", text: "Complete your basket" },
 ];
 
-export default function MissionBriefing({ name, onStart }) {
+export default function MissionBriefing({ name, onStart, budget = 5000, onSecretTap }) {
+  const tapBrand = useSecretTaps(5, onSecretTap);
+  const narration = buildNarration(budget);
+
   return (
     <div
       className="relative flex min-h-screen items-center justify-center overflow-hidden px-6"
@@ -27,7 +32,10 @@ export default function MissionBriefing({ name, onStart }) {
       <BgFloaters opacity={0.4} />
 
       {/* Branding */}
-      <div className="absolute left-5 top-4 z-20 text-xs font-semibold tracking-wide text-black">
+      <div
+        onClick={tapBrand}
+        className="absolute left-5 top-4 z-20 select-none text-xs font-semibold tracking-wide text-black"
+      >
         Basket Shopping Challenge 2026
       </div>
       <div className="absolute bottom-4 left-5 z-20 text-[10px] font-medium text-black/70">
@@ -61,7 +69,7 @@ export default function MissionBriefing({ name, onStart }) {
 
         {/* Narration */}
         <div className="mt-5 space-y-2.5">
-          {NARRATION.map((line, i) => (
+          {narration.map((line, i) => (
             <motion.p
               key={i}
               initial={{ opacity: 0, x: -25 }}

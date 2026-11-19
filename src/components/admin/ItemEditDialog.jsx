@@ -34,7 +34,7 @@ export default function ItemEditDialog({ item, onClose, onSaved }) {
     if (!file) return;
     setUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       set("image", file_url);
       toast({ title: "Image uploaded", description: "Picture saved to your library." });
     } catch (err) {

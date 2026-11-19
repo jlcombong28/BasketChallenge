@@ -4,10 +4,9 @@ import { ArrowLeft, MapPin, Wallet, Loader2, Tag, Truck, Ticket, Package } from 
 import { base44 } from "@/api/base44Client";
 import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
 
-const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
-export default function CheckoutPage({ name, items, promotion, itemPromos, startTime, onBack, onPlaceOrder }) {
+export default function CheckoutPage({ name, items, promotion, itemPromos, startTime, onBack, onPlaceOrder, budget = 5000 }) {
   const [placing, setPlacing] = useState(false);
 
   const itemPromoMap = useMemo(() => {
@@ -21,7 +20,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, start
   const cartDiscount = promotion ? calcDiscount(subtotal, promotion, items) : 0;
   const totalDiscount = itemDiscount + cartDiscount;
   const total = subtotal - totalDiscount;
-  const remaining = FUND - total;
+  const remaining = budget - total;
 
   const handlePlaceOrder = async () => {
     setPlacing(true);
@@ -151,7 +150,7 @@ export default function CheckoutPage({ name, items, promotion, itemPromos, start
           <Wallet className="h-5 w-5 text-orange-500" />
           <div className="flex-1">
             <p className="text-sm font-bold text-slate-800">Budget Fund</p>
-            <p className="text-xs text-slate-400">Allocated: {peso(FUND)} · Remaining after: {peso(remaining)}</p>
+            <p className="text-xs text-slate-400">Allocated: {peso(budget)} · Remaining after: {peso(remaining)}</p>
           </div>
           <span className="rounded-full bg-orange-50 px-2 py-0.5 text-xs font-bold text-orange-500">Active</span>
         </div>

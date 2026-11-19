@@ -6,12 +6,11 @@ import PromoBanner from "@/components/PromoBanner";
 import { base44 } from "@/api/base44Client";
 import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
 
-const FUND = 5000;
 const peso = (n) => "₱" + n.toLocaleString();
 
 const SORTS = ["Relevance", "Latest", "Top Sales", "Price"];
 
-export default function ShoppingPage({ name, onExit, onCheckout, quantities, setQuantities }) {
+export default function ShoppingPage({ name, onExit, onCheckout, quantities, setQuantities, budget = 5000 }) {
   const [items, setItems] = useState([]);
   const [promos, setPromos] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -70,9 +69,9 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
   const cartDiscount = collectedPromo ? calcDiscount(subtotal, collectedPromo, selectedItems) : 0;
   const totalDiscount = itemDiscount + cartDiscount;
   const total = subtotal - totalDiscount;
-  const remaining = FUND - total;
-  const overBudget = total > FUND;
-  const progress = Math.min((total / FUND) * 100, 100);
+  const remaining = budget - total;
+  const overBudget = total > budget;
+  const progress = Math.min((total / budget) * 100, 100);
 
   // Reset dismissal when back under budget
   useEffect(() => {
@@ -134,7 +133,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
           </div>
           <div className="mt-1 flex items-center justify-between text-[10px] text-white/70">
             <span>Spent {peso(total)}</span>
-            <span>Fund {peso(FUND)}</span>
+            <span>Fund {peso(budget)}</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/25">
             <motion.div
@@ -207,7 +206,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
               </motion.div>
               <h3 className="text-lg font-black text-slate-800">Over Budget!</h3>
               <p className="mt-1 text-sm text-slate-500">
-                You've spent <span className="font-bold text-red-500">{peso(total)}</span> but your budget is only <span className="font-bold text-slate-700">{peso(FUND)}</span>.
+                You've spent <span className="font-bold text-red-500">{peso(total)}</span> but your budget is only <span className="font-bold text-slate-700">{peso(budget)}</span>.
               </p>
               <p className="mt-1 text-xs text-slate-400">
                 You're over by {peso(Math.abs(remaining))}. Remove some items to check out.
