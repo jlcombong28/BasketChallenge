@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket, AlertTriangle, X } from "lucide-react";
+import { Search, ShoppingCart, LogOut, Loader2, Wallet, Ticket, AlertTriangle, X, Lock } from "lucide-react";
 import ItemCard from "@/components/ItemCard";
 import PromoBanner from "@/components/PromoBanner";
 import { base44 } from "@/api/base44Client";
-import { calcDiscount, calcAllItemDiscounts, promoLabel } from "@/lib/promoUtils";
+import { calcDiscount, calcAllItemDiscounts, calcItemDiscount, promoLabel } from "@/lib/promoUtils";
 
 const peso = (n) => "₱" + n.toLocaleString();
 
@@ -72,6 +72,34 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
   const remaining = budget - total;
   const overBudget = total > budget;
   const progress = Math.min((total / budget) * 100, 100);
+
+  // Price of one more unit of an item (after its own item promo)
+  const unitPriceOf = (item) => {
+    const promo = itemPromoMap[item.id];
+    return item.price - (promo ? calcItemDiscount(item.price, 1, promo) : 0);
+  };
+
+  // Items that no longer fit in the remaining budget
+  const canAfford = (item) => total + unitPriceOf(item) <= budget;
+
+  const NEED_PRIORITY = { "Urgent Need": 0, "Home Upgrade": 1, Want: 2 };
+
+  const displayItems = useMemo(() => {
+    const rows = filtered.map((item) => ({ item, locked: !canAfford(item) }));
+    rows.sort((a, b) => {
+      if (a.locked !== b.locked) return a.locked ? 1 : -1;
+      if (!a.locked && sort === "Relevance") {
+        const pa = NEED_PRIORITY[a.item.category] ?? 3;
+        const pb = NEED_PRIORITY[b.item.category] ?? 3;
+        if (pa !== pb) return pa - pb;
+        return (a.item.sort_order || 0) - (b.item.sort_order || 0);
+      }
+      return 0;
+    });
+    return rows;
+  }, [filtered, sort, total, budget, itemPromoMap]);
+
+  const lockedCount = displayItems.filter((r) => r.locked).length;
 
   // Reset dismissal when back under budget
   useEffect(() => {
@@ -152,6 +180,18 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
         items={items}
       />
 
+      {/* Budget-fit hint */}
+      {lockedCount > 0 && (
+        <div className="mx-auto max-w-6xl px-2 pt-2">
+          <div className="flex items-center gap-2 rounded-lg bg-slate-200/80 px-3 py-1.5 text-[11px] font-medium text-slate-600">
+            <Lock className="h-3 w-3 shrink-0" />
+            <span>
+              {lockedCount} item{lockedCount !== 1 ? "s" : ""} won&apos;t fit your {peso(remaining)} left — greyed out at the end. Needs that fit come first.
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Sort tabs */}
       <div className="mx-auto flex max-w-6xl items-center gap-0 border-b border-slate-200 bg-white px-2 text-xs">
         {SORTS.map(s => (
@@ -167,13 +207,14 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
 
       {/* Product grid */}
       <main className="mx-auto grid max-w-6xl grid-cols-2 gap-1.5 p-1.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-        {filtered.map((item, idx) => (
+        {displayItems.map(({ item, locked }, idx) => (
           <ItemCard
             key={item.id}
             item={item}
             index={idx}
             qty={quantities[item.id] || 0}
-            onIncrement={() => increment(item.id)}
+            locked={locked}
+            onIncrement={() => { if (!locked) increment(item.id); }}
             onDecrement={() => decrement(item.id)}
             itemPromo={itemPromoMap[item.id]}
           />

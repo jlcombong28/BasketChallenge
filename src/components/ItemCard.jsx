@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, ImageOff, Star, Tag, Flame } from "lucide-react";
+import { Plus, Minus, ImageOff, Star, Tag, Flame, Lock } from "lucide-react";
 import { calcItemDiscount, promoLabel } from "@/lib/promoUtils";
 
 const CATEGORY_STYLES = {
@@ -26,7 +26,7 @@ function fakeStats(name) {
   return { rating: (4 + (h % 10) / 10).toFixed(1), sold: (h % 800) + 20 };
 }
 
-export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement, itemPromo }) {
+export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement, itemPromo, locked = false }) {
   const [imgError, setImgError] = useState(false);
   const style = CATEGORY_STYLES[item.category] || { badge: "bg-slate-400 text-white", label: "Item" };
   const stats = fakeStats(item.name);
@@ -46,9 +46,11 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
       initial={{ opacity: 0, scale: 0.95, y: 15 }}
       animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.04 }}
-      whileTap={{ scale: 0.97 }}
-      onClick={onIncrement}
-      className={`relative flex cursor-pointer flex-col overflow-hidden bg-white transition ${
+      whileTap={locked ? {} : { scale: 0.97 }}
+      onClick={() => { if (!locked) onIncrement(); }}
+      className={`relative flex flex-col overflow-hidden bg-white transition ${
+        locked ? "cursor-not-allowed opacity-60 grayscale" : "cursor-pointer"
+      } ${
         selected
           ? "ring-2 ring-orange-500"
           : hasPromo
@@ -137,12 +139,19 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
               animate={{ scale: 1 }}
               exit={{ scale: 0 }}
               transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              className="absolute right-1.5 bottom-1.5 z-20 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-black text-white shadow"
+              className="absolute right-1.5 bottom-1.5 z-40 flex h-6 min-w-6 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-black text-white shadow"
             >
               ×{qty}
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Locked: cannot fit remaining budget */}
+        {locked && (
+          <div className="absolute inset-x-0 bottom-0 z-20 flex items-center justify-center gap-1 bg-slate-900/85 py-1 text-[9px] font-black uppercase tracking-wide text-white">
+            <Lock className="h-2.5 w-2.5" /> Over budget
+          </div>
+        )}
       </div>
 
       {/* Info */}
@@ -207,12 +216,17 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
               )}
             </AnimatePresence>
             <motion.div
-              whileTap={{ scale: 0.85 }}
-              onClick={(e) => { e.stopPropagation(); onIncrement(); }}
+              whileTap={locked ? {} : { scale: 0.85 }}
+              onClick={(e) => { e.stopPropagation(); if (!locked) onIncrement(); }}
               className={`flex h-7 w-7 items-center justify-center rounded-full ${
-                selected ? "bg-orange-500 text-white" : "bg-orange-50 text-orange-500"
+                locked && !selected
+                  ? "bg-slate-200 text-slate-500"
+                  : selected ? "bg-orange-500 text-white" : "bg-orange-50 text-orange-500"
               }`}
             >
+              {locked && !selected ? (
+                <Lock className="h-3.5 w-3.5" />
+              ) : (
               <AnimatePresence mode="wait">
                 {selected ? (
                   <motion.span key="qty" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}
@@ -225,6 +239,7 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
                   </motion.span>
                 )}
               </AnimatePresence>
+              )}
             </motion.div>
           </div>
         </div>
