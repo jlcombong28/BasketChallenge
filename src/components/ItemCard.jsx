@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Minus, ImageOff, Star, Tag, Flame, Lock } from "lucide-react";
+import { Plus, Minus, ImageOff, Star, Tag, Flame, Lock, Check } from "lucide-react";
 import { calcItemDiscount, promoLabel } from "@/lib/promoUtils";
 
 const CATEGORY_STYLES = {
@@ -26,7 +26,7 @@ function fakeStats(name) {
   return { rating: (4 + (h % 10) / 10).toFixed(1), sold: (h % 800) + 20 };
 }
 
-export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement, itemPromo, locked = false }) {
+export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecrement, itemPromo, locked = false, affordable = false }) {
   const [imgError, setImgError] = useState(false);
   const style = CATEGORY_STYLES[item.category] || { badge: "bg-slate-400 text-white", label: "Item" };
   const stats = fakeStats(item.name);
@@ -145,6 +145,13 @@ export default function ItemCard({ item, index = 0, qty = 0, onIncrement, onDecr
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Affordable: fits the remaining budget */}
+        {affordable && !locked && (
+          <span className="absolute bottom-1.5 left-1.5 z-20 flex items-center gap-0.5 rounded-full bg-emerald-500 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wide text-white shadow">
+            <Check className="h-2 w-2" strokeWidth={4} /> Affordable
+          </span>
+        )}
 
         {/* Locked: cannot fit remaining budget */}
         {locked && (

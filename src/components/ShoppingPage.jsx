@@ -214,6 +214,7 @@ export default function ShoppingPage({ name, onExit, onCheckout, quantities, set
             index={idx}
             qty={quantities[item.id] || 0}
             locked={locked}
+            affordable={!locked}
             onIncrement={() => { if (!locked) increment(item.id); }}
             onDecrement={() => decrement(item.id)}
             itemPromo={itemPromoMap[item.id]}
